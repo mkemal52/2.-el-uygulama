@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,23 +6,27 @@ import {
   Calendar,
   Edit3,
   Eye,
+  Handshake,
   Heart,
   ImageOff,
   MessageSquare,
+  ShoppingBag,
   Tag,
   Trash2,
   User,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
+  ApiError,
   favoritesApi,
   formatTRY,
   formatTurkishDate,
   listingsApi,
+  offersApi,
+  ordersApi,
   urunDurumuLabel,
-  ApiError,
 } from '../lib/api';
-import { Badge, Button, Card, Skeleton } from '../components/ui';
+import { Badge, Button, Card, Input, Skeleton, Textarea } from '../components/ui';
 
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +37,14 @@ export function ListingDetailPage() {
 
   const [selectedFotoUrl, setSelectedFotoUrl] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+
+  const [teklifTutari, setTeklifTutari] = useState('');
+  const [teklifAciklama, setTeklifAciklama] = useState('');
+  const [teslimNoktasi, setTeslimNoktasi] = useState('MAKÜ İstiklal Yerleşkesi');
+
+  const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ['listing', ilanId],
@@ -58,9 +69,48 @@ export function ListingDetailPage() {
       navigate('/');
     },
     onError: (err) => {
-      setDeleteError(
-        err instanceof ApiError ? err.message : 'İlan kaldırılırken bir hata oluştu.'
-      );
+      setActionMsg({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'İlan kaldırılırken bir hata oluştu.',
+      });
+    },
+  });
+
+  const offerMutation = useMutation({
+    mutationFn: () =>
+      offersApi.create({
+        ilanId,
+        teklifTutari: Number(teklifTutari),
+        aciklama: teklifAciklama.trim() || null,
+        teslimNoktasi: teslimNoktasi.trim() || null,
+      }),
+    onSuccess: (res) => {
+      setOfferModalOpen(false);
+      setTeklifTutari('');
+      setTeklifAciklama('');
+      setActionMsg({ type: 'ok', text: res.mesaj });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
+    },
+    onError: (err) => {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'Teklif gönderilemedi.',
+      });
+    },
+  });
+
+  const orderMutation = useMutation({
+    mutationFn: () => ordersApi.create(ilanId, teslimNoktasi.trim()),
+    onSuccess: (res) => {
+      setOrderModalOpen(false);
+      setActionMsg({ type: 'ok', text: res.mesaj });
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+    },
+    onError: (err) => {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'Sipariş oluşturulamadı.',
+      });
     },
   });
 
@@ -102,17 +152,29 @@ export function ListingDetailPage() {
     selectedFotoUrl ?? ilan.fotograflar[0]?.url ?? ilan.kapakFotoUrl ?? null;
 
   const isOwner = user && (user.kullaniciId === ilan.kullaniciId || user.rol === 'Yonetici');
+  const isSelf = user?.kullaniciId === ilan.kullaniciId;
 
-  const handleFavorite = () => {
+  const requireLogin = () => {
     if (!user) {
-      navigate('/giris');
-      return;
+      navigate('/giris', { state: { from: `/ilan/${ilan.ilanId}` } });
+      return false;
     }
-    favoriteMutation.mutate();
+    return true;
+  };
+
+  const handleOfferSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!Number.isFinite(Number(teklifTutari)) || Number(teklifTutari) <= 0) return;
+    offerMutation.mutate();
+  };
+
+  const handleOrderSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    orderMutation.mutate();
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-5">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)]"
@@ -120,6 +182,28 @@ export function ListingDetailPage() {
         <ArrowLeft className="h-4 w-4" />
         Vitrine Dön
       </Link>
+
+      {actionMsg && (
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
+            actionMsg.type === 'ok'
+              ? 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]'
+              : 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]'
+          }`}
+        >
+          <span>{actionMsg.text}</span>
+          {actionMsg.type === 'ok' && (
+            <div className="flex gap-2">
+              <Link to="/teklifler" className="underline font-semibold">
+                Tekliflerim
+              </Link>
+              <Link to="/siparisler" className="underline font-semibold">
+                Siparişlerim
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">
@@ -168,14 +252,16 @@ export function ListingDetailPage() {
                   {ilan.ilanTuru === 'SATIS' ? 'Satış İlanı' : 'İhtiyaç İlanı'}
                 </Badge>
                 {ilan.urunDurumu && (
-                  <Badge>{urunDurumuLabel(ilan.urunDurumu)}</Badge>
+                  <Badge variant="default">{urunDurumuLabel(ilan.urunDurumu)}</Badge>
                 )}
                 <Badge variant="default">{ilan.ilanDurumu}</Badge>
               </div>
 
               <button
                 type="button"
-                onClick={handleFavorite}
+                onClick={() => {
+                  if (requireLogin()) favoriteMutation.mutate();
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface-alt)] cursor-pointer"
               >
                 <Heart
@@ -252,37 +338,147 @@ export function ListingDetailPage() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-2 pt-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <Button disabled variant="primary" title="M3 sürümünde aktif olacak">
-                    Teklif Ver
-                  </Button>
-                  <Button disabled variant="outline" title="M3 sürümünde aktif olacak">
+              !isSelf &&
+              ilan.ilanDurumu === 'Aktif' && (
+                <div className="space-y-2 pt-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        if (requireLogin()) {
+                          setTeklifTutari(tutar ? String(tutar) : '');
+                          setOfferModalOpen(true);
+                        }
+                      }}
+                    >
+                      <Handshake className="h-4 w-4" />
+                      Teklif Ver
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        if (requireLogin()) setOrderModalOpen(true);
+                      }}
+                    >
+                      <ShoppingBag className="h-4 w-4" />
+                      Satın Al
+                    </Button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      if (requireLogin()) {
+                        navigate(`/mesajlar?kisi=${ilan.kullaniciId}&ilan=${ilan.ilanId}`);
+                      }
+                    }}
+                  >
                     <MessageSquare className="h-4 w-4" />
-                    Satıcıya Mesaj
+                    Satıcıya Mesaj Gönder
                   </Button>
                 </div>
-                <p className="text-center text-[11px] text-[var(--muted)]">
-                  Teklif verme, sipariş ve mesajlaşma özellikleri M3 sürümünde aktif olacaktır.
-                </p>
-              </div>
+              )
             )}
           </Card>
 
-          <Card className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">
-                <User className="h-5 w-5" />
+          <Link to={`/satici/${ilan.kullaniciId}`} className="block">
+            <Card className="p-5 transition-colors hover:border-[var(--primary)]/50">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">
+                    <User className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">{ilan.saticiAdSoyad}</p>
+                    <p className="text-xs text-[var(--muted)]">{ilan.saticiBolum}</p>
+                  </div>
+                </div>
+                <span className="text-xs font-medium text-[var(--primary)]">Profili Gör →</span>
               </div>
-              <div>
-                <p className="text-sm font-semibold">{ilan.saticiAdSoyad}</p>
-                <p className="text-xs text-[var(--muted)]">{ilan.saticiBolum}</p>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          </Link>
         </div>
       </div>
 
+      {/* Teklif Ver Modal */}
+      {offerModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <Card className="w-full max-w-md p-6 space-y-4">
+            <h3 className="text-lg font-bold">Teklif Gönder</h3>
+            <p className="text-xs text-[var(--muted)]">{ilan.baslik}</p>
+            <form onSubmit={handleOfferSubmit} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Teklif Tutarı (₺)</label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  value={teklifTutari}
+                  onChange={(e) => setTeklifTutari(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium">Teslim Noktası</label>
+                <Input
+                  value={teslimNoktasi}
+                  onChange={(e) => setTeslimNoktasi(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium">Not (İsteğe Bağlı)</label>
+                <Textarea
+                  rows={3}
+                  value={teklifAciklama}
+                  onChange={(e) => setTeklifAciklama(e.target.value)}
+                  placeholder="Satıcıya notunuz..."
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setOfferModalOpen(false)}>
+                  Vazgeç
+                </Button>
+                <Button type="submit" disabled={offerMutation.isPending}>
+                  {offerMutation.isPending ? 'Gönderiliyor...' : 'Teklifi Gönder'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Hemen Satın Al Modal */}
+      {orderModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <Card className="w-full max-w-md p-6 space-y-4">
+            <h3 className="text-lg font-bold">Satın Alma Talebi Oluştur</h3>
+            <p className="text-xs text-[var(--muted)]">
+              <strong>{ilan.baslik}</strong> için <strong>{formatTRY(tutar)}</strong> tutarlı
+              elden teslim sipariş talebi oluşturulacak.
+            </p>
+            <form onSubmit={handleOrderSubmit} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Kampüs Teslim Noktası</label>
+                <Input
+                  value={teslimNoktasi}
+                  onChange={(e) => setTeslimNoktasi(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setOrderModalOpen(false)}>
+                  Vazgeç
+                </Button>
+                <Button type="submit" disabled={orderMutation.isPending}>
+                  {orderMutation.isPending ? 'Oluşturuluyor...' : 'Siparişi Onayla'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Silme Onay Modal */}
       {confirmOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <Card className="w-full max-w-md p-6 space-y-4">
@@ -290,9 +486,6 @@ export function ListingDetailPage() {
             <p className="text-sm text-[var(--muted)]">
               Bu işlem ilanı vitrinden kaldıracaktır.
             </p>
-            {deleteError && (
-              <p className="text-xs text-[var(--danger)]">{deleteError}</p>
-            )}
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setConfirmOpen(false)}>
                 Vazgeç

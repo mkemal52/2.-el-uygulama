@@ -184,6 +184,7 @@ app.MapGet("/health", async (VeritabaniBaglantisi db, CancellationToken iptal) =
 var apiV1 = app.MapGroup("/api/v1").RequireRateLimiting("api");
 apiV1.MapAuthEndpoints();
 apiV1.MapCatalogEndpoints();
+apiV1.MapMarketplaceEndpoints();
 app.MapMediaEndpoints(apiV1);
 
 app.Run();

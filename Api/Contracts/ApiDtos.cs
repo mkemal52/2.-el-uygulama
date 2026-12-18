@@ -109,3 +109,195 @@ public sealed record IlanOlusturResponse(int IlanId, string Mesaj);
 public sealed record FavoriToggleResponse(bool FavorideMi);
 
 public sealed record MedyaYukleResponse(string Url);
+
+// --- Profil ve Satıcı ---
+
+public sealed record ProfilGuncelleRequest(
+    string AdSoyad,
+    string? OgrenciNo,
+    string Universite,
+    string Bolum,
+    string? ProfilFotoUrl);
+
+public sealed record SaticiProfilOzetiDto(
+    int KullaniciId,
+    string AdSoyad,
+    string Universite,
+    string Bolum,
+    string? ProfilFotoUrl,
+    DateTime KayitTarihi,
+    int TamamlananSatisSayisi,
+    decimal OrtalamaPuan,
+    int DegerlendirmeSayisi);
+
+public sealed record SaticiSiralamasiDto(
+    int KullaniciId,
+    string AdSoyad,
+    string Universite,
+    string Bolum,
+    string? ProfilFotoUrl,
+    int ToplamSatisSayisi,
+    decimal ToplamSatisCirosu,
+    decimal OrtalamaPuan,
+    int DegerlendirmeSayisi);
+
+public sealed record DegerlendirmeDto(
+    int DegerlendirmeId,
+    int SiparisId,
+    int DegerlendirenId,
+    string DegerlendirenAdSoyad,
+    byte Puan,
+    string? Yorum,
+    DateTime OlusturmaTarihi);
+
+// --- Teklifler ve Akıllı Eşleşmeler ---
+
+public sealed record TeklifGonderRequest(
+    int IlanId,
+    int? SunulanIlanId,
+    decimal TeklifTutari,
+    string? Aciklama,
+    string? TeslimNoktasi);
+
+public sealed record TeklifYanitlaRequest(bool KabulEt);
+
+public sealed record KarsiTeklifRequest(decimal YeniTutar, string? Aciklama);
+
+public sealed record TeklifOlusturResponse(int TeklifId, string Mesaj);
+
+public sealed record TeklifDto(
+    int TeklifId,
+    int IlanId,
+    string IlanBaslik,
+    int IlanSahibiId,
+    string IlanSahibiAdSoyad,
+    int TeklifVerenId,
+    string TeklifVerenAdSoyad,
+    int? SunulanIlanId,
+    string? SunulanIlanBaslik,
+    decimal TeklifTutari,
+    string? Aciklama,
+    string Durum,
+    DateTime OlusturmaTarihi,
+    DateTime? YanitTarihi,
+    int? SonTeklifVerenId,
+    string? SonTeklifVerenAdSoyad,
+    string? TeslimNoktasi,
+    int KarsiTeklifSayisi,
+    int? OlusturulanSiparisId);
+
+public sealed record IlanEslesmeDto(
+    int IhtiyacIlanId,
+    string IhtiyacBaslik,
+    decimal MaksimumButce,
+    int ArayanKullaniciId,
+    string ArayanAdSoyad,
+    int SatisIlanId,
+    string SatisBaslik,
+    decimal SatisFiyat,
+    int SaticiKullaniciId,
+    string SaticiAdSoyad,
+    string KategoriAdi);
+
+// --- Siparişler ve Değerlendirmeler ---
+
+public sealed record SiparisOlusturRequest(int IlanId, string? TeslimNoktasi);
+
+public sealed record SiparisOlusturResponse(int SiparisId, string Mesaj);
+
+public sealed record SiparisDurumRequest(string YeniDurum);
+
+public sealed record DegerlendirmeEkleRequest(byte Puan, string? Yorum);
+
+public sealed record SiparisDto(
+    int SiparisId,
+    int IlanId,
+    string IlanBaslik,
+    int AliciId,
+    string AliciAdSoyad,
+    int SaticiId,
+    string SaticiAdSoyad,
+    decimal AnlasilanTutar,
+    string TeslimNoktasi,
+    string Durum,
+    DateTime OlusturmaTarihi,
+    DateTime? TamamlanmaTarihi,
+    bool DegerlendirildiMi,
+    bool AliciOnayladiMi,
+    bool SaticiOnayladiMi,
+    bool OtomatikOnaylandiMi,
+    DateTime? AliciOnayTarihi,
+    DateTime? SaticiOnayTarihi,
+    DateTime? OnaySonTarihi);
+
+// --- Mesajlar ve Bildirimler ---
+
+public sealed record MesajGonderRequest(int AliciId, int? IlanId, string Icerik);
+
+public sealed record MesajOlusturResponse(int MesajId, string Mesaj);
+
+public sealed record SohbetKisisiDto(
+    int KarsiTarafId,
+    string KarsiTarafAdSoyad,
+    string KarsiTarafBolum,
+    DateTime SonMesajTarihi,
+    int OkunmamisSayisi,
+    string SonMesajIcerik);
+
+public sealed record MesajDto(
+    int MesajId,
+    int GonderenId,
+    string GonderenAdSoyad,
+    int AliciId,
+    string AliciAdSoyad,
+    int? IlanId,
+    string? IlanBaslik,
+    string Icerik,
+    bool OkunduMu,
+    DateTime GonderimTarihi);
+
+public sealed record BildirimDto(
+    int BildirimId,
+    string Baslik,
+    string Mesaj,
+    string BildirimTuru,
+    bool OkunduMu,
+    DateTime OlusturmaTarihi);
+
+// --- Yönetici Paneli ---
+
+public sealed record KategoriEkleRequest(string KategoriAdi, string? Aciklama);
+
+public sealed record KategoriOlusturResponse(int KategoriId, string Mesaj);
+
+public sealed record YoneticiGenelIstatistigiDto(
+    int ToplamKullanici,
+    int AktifIlanSayisi,
+    int SatilanIlanSayisi,
+    int TamamlananSiparisSayisi,
+    decimal ToplamIslemHacmi,
+    decimal OrtalamaSatisFiyati,
+    decimal EnYuksekSatisFiyati,
+    decimal EnDusukSatisFiyati);
+
+public sealed record KategoriIstatistigiDto(
+    int KategoriId,
+    string KategoriAdi,
+    int ToplamIlanSayisi,
+    int AktifSatisSayisi,
+    int AktifIhtiyacSayisi,
+    decimal OrtalamaSatisFiyati,
+    decimal EnDusukSatisFiyati,
+    decimal EnYuksekSatisFiyati);
+
+public sealed record YoneticiIlanOzetiDto(
+    int IlanId,
+    string Baslik,
+    string IlanTuru,
+    string IlanDurumu,
+    decimal Tutar,
+    int GoruntulenmeSayisi,
+    string KategoriAdi,
+    string SaticiAdSoyad,
+    string? SaticiOgrenciNo,
+    DateTime OlusturmaTarihi);

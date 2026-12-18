@@ -183,7 +183,7 @@ public static class CatalogEndpoints
             }, iptal);
 
             if (!sonuc.Basarili)
-                return Results.Problem(detail: sonuc.Mesaj, statusCode: HatadanStatusKodu(sonuc.Mesaj));
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
 
             return Results.Ok(new MesajResponse(sonuc.Mesaj));
         }).RequireAuthorization();
@@ -200,7 +200,7 @@ public static class CatalogEndpoints
 
             var sonuc = await ilanServisi.IlanSilAsync(id, kullaniciId.Value, user.GetRol(), iptal);
             if (!sonuc.Basarili)
-                return Results.Problem(detail: sonuc.Mesaj, statusCode: HatadanStatusKodu(sonuc.Mesaj));
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
 
             return Results.Ok(new MesajResponse(sonuc.Mesaj));
         }).RequireAuthorization();
@@ -235,17 +235,5 @@ public static class CatalogEndpoints
             bool favorideMi = await sosyalServisi.FavoriEkleCikarAsync(kullaniciId.Value, ilanId, iptal);
             return Results.Ok(new FavoriToggleResponse(favorideMi));
         });
-    }
-
-    private static int HatadanStatusKodu(string mesaj)
-    {
-        if (mesaj.Contains("bulunamadı", StringComparison.OrdinalIgnoreCase))
-            return StatusCodes.Status404NotFound;
-
-        if (mesaj.Contains("yetkiniz yok", StringComparison.OrdinalIgnoreCase) ||
-            mesaj.Contains("kendi ilanınızı", StringComparison.OrdinalIgnoreCase))
-            return StatusCodes.Status403Forbidden;
-
-        return StatusCodes.Status400BadRequest;
     }
 }

@@ -1,0 +1,315 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Award, CheckCircle2, Star, Upload, User } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import {
+  ApiError,
+  formatTurkishDate,
+  mediaApi,
+  profileApi,
+  sellersApi,
+} from '../lib/api';
+import { ListingCard } from '../components/ListingCard';
+import { Badge, Button, Card, Input, Skeleton } from '../components/ui';
+
+type ProfilTab = 'aktif' | 'gecmis' | 'degerlendirmeler';
+
+export function ProfilePage() {
+  const { user, refreshUser } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [tab, setTab] = useState<ProfilTab>('aktif');
+  const [adSoyad, setAdSoyad] = useState('');
+  const [ogrenciNo, setOgrenciNo] = useState('');
+  const [bolum, setBolum] = useState('');
+  const [universite, setUniversite] = useState('');
+  const [profilFotoUrl, setProfilFotoUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setAdSoyad(user.adSoyad);
+      setOgrenciNo(user.ogrenciNo ?? '');
+      setBolum(user.bolum);
+      setUniversite(user.universite);
+      setProfilFotoUrl(user.profilFotoUrl);
+    }
+  }, [user]);
+
+  const summaryQuery = useQuery({
+    queryKey: ['profile', 'summary'],
+    queryFn: profileApi.summary,
+    enabled: Boolean(user),
+  });
+
+  const activeListingsQuery = useQuery({
+    queryKey: ['profile', 'listings', 'Aktif'],
+    queryFn: () => profileApi.listings('Aktif'),
+    enabled: Boolean(user),
+  });
+
+  const pastListingsQuery = useQuery({
+    queryKey: ['profile', 'listings', 'Gecmis'],
+    queryFn: () => profileApi.listings('Gecmis'),
+    enabled: Boolean(user),
+  });
+
+  const reviewsQuery = useQuery({
+    queryKey: ['sellers', user?.kullaniciId, 'reviews'],
+    queryFn: () => sellersApi.reviews(user!.kullaniciId),
+    enabled: Boolean(user),
+  });
+
+  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFeedback(null);
+    setUploading(true);
+    try {
+      const res = await mediaApi.upload(file);
+      setProfilFotoUrl(res.url);
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'Fotoğraf yüklenemedi.',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSaveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setSaving(true);
+    try {
+      await profileApi.update({
+        adSoyad: adSoyad.trim(),
+        ogrenciNo: ogrenciNo.trim() || null,
+        universite: universite.trim(),
+        bolum: bolum.trim(),
+        profilFotoUrl,
+      });
+      await refreshUser();
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+      setFeedback({ type: 'ok', text: 'Profil bilgilerin başarıyla güncellendi.' });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'Profil güncellenemedi.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!user) return null;
+
+  const summary = summaryQuery.data;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      {/* Üst Özet Kartı */}
+      <Card className="p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--primary)]/15 flex items-center justify-center text-[var(--primary)]">
+              {profilFotoUrl ? (
+                <img src={profilFotoUrl} alt={user.adSoyad} className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-8 w-8" />
+              )}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold">{user.adSoyad}</h1>
+                <Badge variant="primary">{user.rol === 'Yonetici' ? 'Yönetici' : 'Öğrenci'}</Badge>
+              </div>
+              <p className="text-sm text-[var(--muted)]">{user.bolum}</p>
+              <p className="text-xs text-[var(--muted)]">
+                {user.eposta} • Kayıt: {formatTurkishDate(user.kayitTarihi)}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 sm:min-w-[320px]">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] p-3 text-center">
+              <div className="flex items-center justify-center gap-1 text-lg font-bold text-[var(--success)]">
+                <Award className="h-4 w-4" />
+                {summary?.tamamlananSatisSayisi ?? 0}
+              </div>
+              <p className="text-[11px] text-[var(--muted)]">Tamamlanan Satış</p>
+            </div>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] p-3 text-center">
+              <div className="flex items-center justify-center gap-1 text-lg font-bold text-[var(--warning)]">
+                <Star className="h-4 w-4 fill-current" />
+                {summary ? summary.ortalamaPuan.toFixed(1) : '0.0'}
+              </div>
+              <p className="text-[11px] text-[var(--muted)]">Ortalama Puan</p>
+            </div>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] p-3 text-center">
+              <div className="text-lg font-bold text-[var(--primary)]">
+                {summary?.degerlendirmeSayisi ?? 0}
+              </div>
+              <p className="text-[11px] text-[var(--muted)]">Değerlendirme</p>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Profili Düzenle */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold">Profil Bilgilerini Düzenle</h2>
+            <p className="text-xs text-[var(--muted)]">
+              Öğrenci numaran diğer öğrencilere gösterilmez, yalnızca senin hesabında görünür.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-xs font-medium hover:border-[var(--primary)]/50 cursor-pointer">
+            <Upload className="h-3.5 w-3.5 text-[var(--primary)]" />
+            {uploading ? 'Yükleniyor...' : 'Fotoğraf Değiştir'}
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,.gif"
+              onChange={handlePhotoUpload}
+              className="hidden"
+              disabled={uploading}
+            />
+          </label>
+        </div>
+
+        <form onSubmit={handleSaveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium">Ad Soyad</label>
+            <Input value={adSoyad} onChange={(e) => setAdSoyad(e.target.value)} required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Öğrenci No</label>
+            <Input value={ogrenciNo} onChange={(e) => setOgrenciNo(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Bölüm</label>
+            <Input value={bolum} onChange={(e) => setBolum(e.target.value)} required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Üniversite</label>
+            <Input value={universite} onChange={(e) => setUniversite(e.target.value)} required />
+          </div>
+
+          {feedback && (
+            <div
+              className={`sm:col-span-2 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                feedback.type === 'ok'
+                  ? 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]'
+                  : 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]'
+              }`}
+            >
+              {feedback.type === 'ok' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+              {feedback.text}
+            </div>
+          )}
+
+          <div className="sm:col-span-2 flex justify-end">
+            <Button type="submit" disabled={saving || uploading}>
+              {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Sekmeler: Aktif İlanlar / Geçmiş İlanlar / Değerlendirmeler */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'aktif' as const, label: `Aktif İlanlarım (${activeListingsQuery.data?.length ?? 0})` },
+            { id: 'gecmis' as const, label: `Geçmiş İlanlarım (${pastListingsQuery.data?.length ?? 0})` },
+            { id: 'degerlendirmeler' as const, label: `Aldığım Değerlendirmeler (${reviewsQuery.data?.length ?? 0})` },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`rounded-xl border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                tab === item.id
+                  ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-alt)]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'aktif' && (
+          activeListingsQuery.isLoading ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Skeleton className="h-64" />
+              <Skeleton className="h-64" />
+            </div>
+          ) : activeListingsQuery.data && activeListingsQuery.data.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {activeListingsQuery.data.map((ilan) => (
+                <ListingCard key={ilan.ilanId} ilan={ilan} />
+              ))}
+            </div>
+          ) : (
+            <Card className="p-8 text-center text-sm text-[var(--muted)]">
+              Şu an aktif ilanın bulunmuyor.
+            </Card>
+          )
+        )}
+
+        {tab === 'gecmis' && (
+          pastListingsQuery.isLoading ? (
+            <Skeleton className="h-48" />
+          ) : pastListingsQuery.data && pastListingsQuery.data.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {pastListingsQuery.data.map((ilan) => (
+                <ListingCard key={ilan.ilanId} ilan={ilan} />
+              ))}
+            </div>
+          ) : (
+            <Card className="p-8 text-center text-sm text-[var(--muted)]">
+              Geçmiş (satılmış/pasif/kaldırılmış) ilanın bulunmuyor.
+            </Card>
+          )
+        )}
+
+        {tab === 'degerlendirmeler' && (
+          reviewsQuery.isLoading ? (
+            <Skeleton className="h-40" />
+          ) : reviewsQuery.data && reviewsQuery.data.length > 0 ? (
+            <div className="space-y-3">
+              {reviewsQuery.data.map((rev) => (
+                <Card key={rev.degerlendirmeId} className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">{rev.degerlendirenAdSoyad}</span>
+                    <div className="flex items-center gap-1 text-[var(--warning)]">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className={`h-4 w-4 ${idx < rev.puan ? 'fill-current' : 'opacity-25'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {rev.yorum && <p className="mt-2 text-sm text-[var(--text)]/90">{rev.yorum}</p>}
+                  <p className="mt-1.5 text-[11px] text-[var(--muted)]">
+                    {formatTurkishDate(rev.olusturmaTarihi)}
+                  </p>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="p-8 text-center text-sm text-[var(--muted)]">
+              Henüz değerlendirme almadın.
+            </Card>
+          )
+        )}
+      </div>
+    </div>
+  );
+}

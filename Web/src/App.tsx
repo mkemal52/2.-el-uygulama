@@ -2,7 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { Navbar } from './components/Navbar';
+import { AppShell } from './components/AppShell';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { HomePage } from './pages/HomePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
@@ -10,6 +10,13 @@ import { ListingFormPage } from './pages/ListingFormPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { SellerProfilePage } from './pages/SellerProfilePage';
+import { OffersPage } from './pages/OffersPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { MessagesPage } from './pages/MessagesPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { AdminPage } from './pages/AdminPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,44 +33,80 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <div className="flex min-h-screen flex-col">
-              <Navbar />
-              <main className="flex-1">
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/ilan/:id" element={<ListingDetailPage />} />
-                  <Route
-                    path="/ilan-ver"
-                    element={
-                      <ProtectedRoute>
-                        <ListingFormPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/ilan/:id/duzenle"
-                    element={
-                      <ProtectedRoute>
-                        <ListingFormPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/favoriler"
-                    element={
-                      <ProtectedRoute>
-                        <FavoritesPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/giris" element={<LoginPage />} />
-                  <Route path="/kayit" element={<RegisterPage />} />
-                </Routes>
-              </main>
-              <footer className="border-t border-[var(--border)] py-5 text-center text-xs text-[var(--muted)]">
-                MaküPazar — Burdur MAKÜ Öğrenci İkinci El Pazaryeri (Web Prototip v1)
-              </footer>
-            </div>
+            <AppShell>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/ilan/:id" element={<ListingDetailPage />} />
+                <Route path="/satici/:id" element={<SellerProfilePage />} />
+                <Route path="/siralama" element={<LeaderboardPage />} />
+                <Route
+                  path="/ilan-ver"
+                  element={
+                    <ProtectedRoute>
+                      <ListingFormPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/ilan/:id/duzenle"
+                  element={
+                    <ProtectedRoute>
+                      <ListingFormPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/mesajlar"
+                  element={
+                    <ProtectedRoute>
+                      <MessagesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/siparisler"
+                  element={
+                    <ProtectedRoute>
+                      <OrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/teklifler"
+                  element={
+                    <ProtectedRoute>
+                      <OffersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/favoriler"
+                  element={
+                    <ProtectedRoute>
+                      <FavoritesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profil"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/yonetim"
+                  element={
+                    <ProtectedRoute>
+                      <AdminPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/giris" element={<LoginPage />} />
+                <Route path="/kayit" element={<RegisterPage />} />
+              </Routes>
+            </AppShell>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

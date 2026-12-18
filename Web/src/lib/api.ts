@@ -114,6 +114,180 @@ export interface IlanGuncellePayload {
   fotoUrl: string | null;
 }
 
+export interface ProfilGuncellePayload {
+  adSoyad: string;
+  ogrenciNo: string | null;
+  universite: string;
+  bolum: string;
+  profilFotoUrl: string | null;
+}
+
+export interface SaticiProfilOzetiDto {
+  kullaniciId: number;
+  adSoyad: string;
+  universite: string;
+  bolum: string;
+  profilFotoUrl: string | null;
+  kayitTarihi: string;
+  tamamlananSatisSayisi: number;
+  ortalamaPuan: number;
+  degerlendirmeSayisi: number;
+}
+
+export interface SaticiSiralamasiDto {
+  kullaniciId: number;
+  adSoyad: string;
+  universite: string;
+  bolum: string;
+  profilFotoUrl: string | null;
+  toplamSatisSayisi: number;
+  toplamSatisCirosu: number;
+  ortalamaPuan: number;
+  degerlendirmeSayisi: number;
+}
+
+export interface DegerlendirmeDto {
+  degerlendirmeId: number;
+  siparisId: number;
+  degerlendirenId: number;
+  degerlendirenAdSoyad: string;
+  puan: number;
+  yorum: string | null;
+  olusturmaTarihi: string;
+}
+
+export interface TeklifGonderPayload {
+  ilanId: number;
+  sunulanIlanId?: number | null;
+  teklifTutari: number;
+  aciklama?: string | null;
+  teslimNoktasi?: string | null;
+}
+
+export interface TeklifDto {
+  teklifId: number;
+  ilanId: number;
+  ilanBaslik: string;
+  ilanSahibiId: number;
+  ilanSahibiAdSoyad: string;
+  teklifVerenId: number;
+  teklifVerenAdSoyad: string;
+  sunulanIlanId: number | null;
+  sunulanIlanBaslik: string | null;
+  teklifTutari: number;
+  aciklama: string | null;
+  durum: string;
+  olusturmaTarihi: string;
+  yanitTarihi: string | null;
+  sonTeklifVerenId: number | null;
+  sonTeklifVerenAdSoyad: string | null;
+  teslimNoktasi: string | null;
+  karsiTeklifSayisi: number;
+  olusturulanSiparisId: number | null;
+}
+
+export interface IlanEslesmeDto {
+  ihtiyacIlanId: number;
+  ihtiyacBaslik: string;
+  maksimumButce: number;
+  arayanKullaniciId: number;
+  arayanAdSoyad: string;
+  satisIlanId: number;
+  satisBaslik: string;
+  satisFiyat: number;
+  saticiKullaniciId: number;
+  saticiAdSoyad: string;
+  kategoriAdi: string;
+}
+
+export interface SiparisDto {
+  siparisId: number;
+  ilanId: number;
+  ilanBaslik: string;
+  aliciId: number;
+  aliciAdSoyad: string;
+  saticiId: number;
+  saticiAdSoyad: string;
+  anlasilanTutar: number;
+  teslimNoktasi: string;
+  durum: string;
+  olusturmaTarihi: string;
+  tamamlanmaTarihi: string | null;
+  degerlendirildiMi: boolean;
+  aliciOnayladiMi: boolean;
+  saticiOnayladiMi: boolean;
+  otomatikOnaylandiMi: boolean;
+  aliciOnayTarihi: string | null;
+  saticiOnayTarihi: string | null;
+  onaySonTarihi: string | null;
+}
+
+export interface SohbetKisisiDto {
+  karsiTarafId: number;
+  karsiTarafAdSoyad: string;
+  karsiTarafBolum: string;
+  sonMesajTarihi: string;
+  okunmamisSayisi: number;
+  sonMesajIcerik: string;
+}
+
+export interface MesajDto {
+  mesajId: number;
+  gonderenId: number;
+  gonderenAdSoyad: string;
+  aliciId: number;
+  aliciAdSoyad: string;
+  ilanId: number | null;
+  ilanBaslik: string | null;
+  icerik: string;
+  okunduMu: boolean;
+  gonderimTarihi: string;
+}
+
+export interface BildirimDto {
+  bildirimId: number;
+  baslik: string;
+  mesaj: string;
+  bildirimTuru: string;
+  okunduMu: boolean;
+  olusturmaTarihi: string;
+}
+
+export interface YoneticiGenelIstatistigiDto {
+  toplamKullanici: number;
+  aktifIlanSayisi: number;
+  satilanIlanSayisi: number;
+  tamamlananSiparisSayisi: number;
+  toplamIslemHacmi: number;
+  ortalamaSatisFiyati: number;
+  enYuksekSatisFiyati: number;
+  enDusukSatisFiyati: number;
+}
+
+export interface KategoriIstatistigiDto {
+  kategoriId: number;
+  kategoriAdi: string;
+  toplamIlanSayisi: number;
+  aktifSatisSayisi: number;
+  aktifIhtiyacSayisi: number;
+  ortalamaSatisFiyati: number;
+  enDusukSatisFiyati: number;
+  enYuksekSatisFiyati: number;
+}
+
+export interface YoneticiIlanOzetiDto {
+  ilanId: number;
+  baslik: string;
+  ilanTuru: string;
+  ilanDurumu: string;
+  tutar: number;
+  goruntulenmeSayisi: number;
+  kategoriAdi: string;
+  saticiAdSoyad: string;
+  saticiOgrenciNo: string | null;
+  olusturmaTarihi: string;
+}
+
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('X-MakuPazar-Client', 'web');
@@ -215,6 +389,100 @@ export const favoritesApi = {
     }),
 };
 
+export const profileApi = {
+  update: (payload: ProfilGuncellePayload) =>
+    apiFetch<KullaniciMeDto>('/api/v1/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  listings: (durumGrubu: 'Aktif' | 'Gecmis' | 'Tumu' = 'Tumu') =>
+    apiFetch<IlanOzetDto[]>(`/api/v1/profile/listings?durumGrubu=${durumGrubu}`),
+  summary: () => apiFetch<SaticiProfilOzetiDto>('/api/v1/profile/summary'),
+};
+
+export const sellersApi = {
+  leaderboard: () => apiFetch<SaticiSiralamasiDto[]>('/api/v1/leaderboard'),
+  get: (id: number) => apiFetch<SaticiProfilOzetiDto>(`/api/v1/sellers/${id}`),
+  listings: (id: number) => apiFetch<IlanOzetDto[]>(`/api/v1/sellers/${id}/listings`),
+  reviews: (id: number) => apiFetch<DegerlendirmeDto[]>(`/api/v1/sellers/${id}/reviews`),
+};
+
+export const offersApi = {
+  list: () => apiFetch<TeklifDto[]>('/api/v1/offers'),
+  create: (payload: TeklifGonderPayload) =>
+    apiFetch<{ teklifId: number; mesaj: string }>('/api/v1/offers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  respond: (id: number, kabulEt: boolean) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/offers/${id}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ kabulEt }),
+    }),
+  counter: (id: number, yeniTutar: number, aciklama?: string) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/offers/${id}/counter`, {
+      method: 'POST',
+      body: JSON.stringify({ yeniTutar, aciklama: aciklama || null }),
+    }),
+};
+
+export const matchesApi = {
+  list: () => apiFetch<IlanEslesmeDto[]>('/api/v1/matches'),
+};
+
+export const ordersApi = {
+  list: () => apiFetch<SiparisDto[]>('/api/v1/orders'),
+  create: (ilanId: number, teslimNoktasi?: string) =>
+    apiFetch<{ siparisId: number; mesaj: string }>('/api/v1/orders', {
+      method: 'POST',
+      body: JSON.stringify({ ilanId, teslimNoktasi: teslimNoktasi || null }),
+    }),
+  approve: (id: number) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/orders/${id}/approve`, {
+      method: 'POST',
+    }),
+  updateStatus: (id: number, yeniDurum: 'Tamamlandi' | 'IptalEdildi') =>
+    apiFetch<{ mesaj: string }>(`/api/v1/orders/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ yeniDurum }),
+    }),
+  review: (id: number, puan: number, yorum?: string) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/orders/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ puan, yorum: yorum || null }),
+    }),
+};
+
+export const messagesApi = {
+  conversations: () => apiFetch<SohbetKisisiDto[]>('/api/v1/messages/conversations'),
+  history: (otherUserId: number) => apiFetch<MesajDto[]>(`/api/v1/messages/${otherUserId}`),
+  send: (aliciId: number, icerik: string, ilanId?: number | null) =>
+    apiFetch<{ mesajId: number; mesaj: string }>('/api/v1/messages', {
+      method: 'POST',
+      body: JSON.stringify({ aliciId, ilanId: ilanId ?? null, icerik }),
+    }),
+};
+
+export const notificationsApi = {
+  list: () => apiFetch<BildirimDto[]>('/api/v1/notifications'),
+  markRead: (id?: number) =>
+    apiFetch<{ mesaj: string }>(
+      `/api/v1/notifications/read${id !== undefined ? `?id=${id}` : ''}`,
+      { method: 'POST' }
+    ),
+};
+
+export const adminApi = {
+  stats: () => apiFetch<YoneticiGenelIstatistigiDto>('/api/v1/admin/stats'),
+  categoryStats: () => apiFetch<KategoriIstatistigiDto[]>('/api/v1/admin/categories/stats'),
+  createCategory: (kategoriAdi: string, aciklama?: string) =>
+    apiFetch<{ kategoriId: number; mesaj: string }>('/api/v1/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify({ kategoriAdi, aciklama: aciklama || null }),
+    }),
+  listings: () => apiFetch<YoneticiIlanOzetiDto[]>('/api/v1/admin/listings'),
+};
+
 export const mediaApi = {
   upload: (file: File) => {
     const fd = new FormData();
@@ -244,6 +512,18 @@ export function formatTurkishDate(iso: string): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+  }).format(date);
+}
+
+export function formatTurkishDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date);
 }
 

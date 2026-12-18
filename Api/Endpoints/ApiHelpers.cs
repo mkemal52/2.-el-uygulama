@@ -49,4 +49,22 @@ internal static class ApiHelpers
         i.GuncellemeTarihi,
         gorsel.UrlCevir(i.KapakFotoYolu),
         i.FavorideMi);
+
+    public static int HatadanStatusKodu(string mesaj)
+    {
+        if (mesaj.Contains("bulunamadı", StringComparison.OrdinalIgnoreCase))
+            return StatusCodes.Status404NotFound;
+
+        if (mesaj.Contains("yetkiniz yok", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("kendi ilanınızı", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("kendi siparişinizi", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("yanıtlama yetkiniz", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("karşı teklif verme yetkiniz", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("onaylama yetkiniz", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("kendi profilinizi", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("yönetici yetkisi", StringComparison.OrdinalIgnoreCase))
+            return StatusCodes.Status403Forbidden;
+
+        return StatusCodes.Status400BadRequest;
+    }
 }
