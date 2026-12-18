@@ -218,7 +218,7 @@ public sealed class SiparisVeMesajServisi
     public async Task<IslemSonucu<int>> SiparisOlusturAsync(int ilanId, int aliciId, string teslimNoktasi, decimal? anlasilanTutar = null, CancellationToken iptal = default)
     {
         if (string.IsNullOrWhiteSpace(teslimNoktasi))
-            teslimNoktasi = "MAKÜ İstiklal Yerleşkesi";
+            teslimNoktasi = "Kampüs İçi Elden Teslim";
 
         try
         {

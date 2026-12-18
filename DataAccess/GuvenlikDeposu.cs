@@ -97,4 +97,50 @@ public sealed class GuvenlikDeposu
         komut.Parameters.Add("@Detay", SqlDbType.NVarChar, 500).Value = (object?)detay ?? DBNull.Value;
         await komut.ExecuteNonQueryAsync(iptal);
     }
+
+    public async Task EpostaDogrulamaTokeniOlusturAsync(
+        int kullaniciId,
+        string tokenHash,
+        int gecerlilikSaat = 24,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_EpostaDogrulamaTokeniOlustur");
+
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        komut.Parameters.Add("@GecerlilikSaat", SqlDbType.Int).Value = gecerlilikSaat;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task<(bool Basarili, string Mesaj)> EpostaDogrulaAsync(
+        string tokenHash,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_EpostaDogrula");
+
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+        var mesajParam = new SqlParameter("@SonucMesaji", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
+        komut.Parameters.Add(basariliParam);
+        komut.Parameters.Add(mesajParam);
+
+        await komut.ExecuteNonQueryAsync(iptal);
+        bool basarili = basariliParam.Value is true or 1;
+        string mesaj = mesajParam.Value as string ?? string.Empty;
+        return (basarili, mesaj);
+    }
+
+    public async Task<int> OtomatikSiparisOnaylariniCalistirAsync(CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_OtomatikSiparisOnaylariniCalistir");
+
+        var sonuc = await komut.ExecuteScalarAsync(iptal);
+        return sonuc is null or DBNull ? 0 : Convert.ToInt32(sonuc);
+    }
 }

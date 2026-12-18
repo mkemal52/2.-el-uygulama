@@ -10,6 +10,7 @@ import { ListingFormPage } from './pages/ListingFormPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SellerProfilePage } from './pages/SellerProfilePage';
 import { OffersPage } from './pages/OffersPage';
@@ -105,6 +106,7 @@ export default function App() {
                 />
                 <Route path="/giris" element={<LoginPage />} />
                 <Route path="/kayit" element={<RegisterPage />} />
+                <Route path="/eposta-dogrula" element={<VerifyEmailPage />} />
               </Routes>
             </AppShell>
           </BrowserRouter>

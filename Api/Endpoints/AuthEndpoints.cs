@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using MakuPazar.Api.Contracts;
 using MakuPazar.Api.Services;
@@ -20,6 +21,9 @@ public static class AuthEndpoints
             KullaniciServisi kullaniciServisi,
             GuvenlikDeposu guvenlikDeposu,
             AuthPolitikasi politika,
+            EpostaAyarlari epostaAyarlari,
+            IEpostaGonderici epostaGonderici,
+            IWebHostEnvironment env,
             WebGorselServisi gorselServisi,
             HttpContext http,
             CancellationToken iptal) =>
@@ -31,9 +35,7 @@ public static class AuthEndpoints
                 Eposta = request.Eposta,
                 Sifre = request.Sifre,
                 Bolum = request.Bolum,
-                Universite = string.IsNullOrWhiteSpace(request.Universite)
-                    ? "Burdur Mehmet Akif Ersoy Üniversitesi (MAKÜ)"
-                    : request.Universite.Trim()
+                Universite = request.Universite?.Trim() ?? string.Empty
             }, iptal);
 
             await SafeAuditAsync(
@@ -50,12 +52,99 @@ public static class AuthEndpoints
             if (!sonuc.Basarili || sonuc.Veri is null)
                 return Results.Problem(detail: sonuc.Mesaj, statusCode: StatusCodes.Status400BadRequest);
 
-            if (!politika.EpostaDogrulamaZorunlu)
-                await SignInCookieAsync(http, sonuc.Veri);
+            if (politika.EpostaDogrulamaZorunlu)
+            {
+                string link = await OlusturVeDogrulamaEpostasiGonderAsync(
+                    sonuc.Veri,
+                    guvenlikDeposu,
+                    epostaAyarlari,
+                    epostaGonderici,
+                    iptal);
 
+                string? devLink = env.IsDevelopment() && !epostaGonderici.SmtpAktifMi ? link : null;
+                return Results.Created(
+                    "/api/v1/auth/me",
+                    new KayitResponse(
+                        DogrulamaGerekli: true,
+                        Mesaj: "Kayıt başarılı! Giriş yapmadan önce üniversite e-posta adresine gönderilen doğrulama bağlantısına tıkla.",
+                        Kullanici: null,
+                        DevDogrulamaUrl: devLink));
+            }
+
+            await SignInCookieAsync(http, sonuc.Veri);
             return Results.Created(
                 "/api/v1/auth/me",
-                ApiHelpers.MapMe(sonuc.Veri, gorselServisi));
+                new KayitResponse(
+                    DogrulamaGerekli: false,
+                    Mesaj: sonuc.Mesaj,
+                    Kullanici: ApiHelpers.MapMe(sonuc.Veri, gorselServisi),
+                    DevDogrulamaUrl: null));
+        }).RequireRateLimiting("auth");
+
+        group.MapPost("/verify-email", async (
+            EpostaDogrulaRequest request,
+            GuvenlikDeposu guvenlikDeposu,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Token))
+                return Results.Problem(detail: "Doğrulama kodu eksik.", statusCode: StatusCodes.Status400BadRequest);
+
+            string tokenHash = SifreHashleyici.TokenHashle(request.Token.Trim());
+            var (basarili, mesaj) = await guvenlikDeposu.EpostaDogrulaAsync(tokenHash, iptal);
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                null,
+                "EpostaDogrulama",
+                "Kullanici",
+                null,
+                basarili,
+                ApiHelpers.GetClientIp(http),
+                basarili ? null : mesaj,
+                iptal);
+
+            if (!basarili)
+                return Results.Problem(detail: mesaj, statusCode: StatusCodes.Status400BadRequest);
+
+            return Results.Ok(new MesajResponse(mesaj));
+        }).RequireRateLimiting("auth");
+
+        group.MapPost("/resend-verification", async (
+            DogrulamaTekrarGonderRequest request,
+            KullaniciDeposu kullaniciDeposu,
+            GuvenlikDeposu guvenlikDeposu,
+            EpostaAyarlari epostaAyarlari,
+            IEpostaGonderici epostaGonderici,
+            IWebHostEnvironment env,
+            CancellationToken iptal) =>
+        {
+            const string genelMesaj =
+                "Eğer bu e-posta adresi doğrulanmamış bir hesaba aitse yeni doğrulama bağlantısı gönderildi.";
+
+            string? devLink = null;
+            if (!string.IsNullOrWhiteSpace(request.Eposta))
+            {
+                var kullanici = await kullaniciDeposu.GirisBilgisiGetirAsync(request.Eposta.Trim(), iptal);
+                if (kullanici is not null && kullanici.AktifMi)
+                {
+                    var durum = await guvenlikDeposu.DurumGetirAsync(kullanici.KullaniciId, iptal);
+                    if (durum is null || !durum.EpostaDogrulandiMi)
+                    {
+                        string link = await OlusturVeDogrulamaEpostasiGonderAsync(
+                            kullanici,
+                            guvenlikDeposu,
+                            epostaAyarlari,
+                            epostaGonderici,
+                            iptal);
+
+                        if (env.IsDevelopment() && !epostaGonderici.SmtpAktifMi)
+                            devLink = link;
+                    }
+                }
+            }
+
+            return Results.Ok(new { mesaj = genelMesaj, devDogrulamaUrl = devLink });
         }).RequireRateLimiting("auth");
 
         group.MapPost("/login", async (
@@ -86,7 +175,9 @@ public static class AuthEndpoints
             {
                 int status = sonuc.Mesaj.Contains("Çok fazla hatalı", StringComparison.OrdinalIgnoreCase)
                     ? StatusCodes.Status423Locked
-                    : StatusCodes.Status401Unauthorized;
+                    : sonuc.Mesaj.Contains("doğrulayın", StringComparison.OrdinalIgnoreCase)
+                        ? StatusCodes.Status403Forbidden
+                        : StatusCodes.Status401Unauthorized;
 
                 return Results.Problem(detail: sonuc.Mesaj, statusCode: status);
             }
@@ -123,6 +214,49 @@ public static class AuthEndpoints
         }).RequireAuthorization();
 
         return group;
+    }
+
+    private static async Task<string> OlusturVeDogrulamaEpostasiGonderAsync(
+        Kullanici kullanici,
+        GuvenlikDeposu guvenlikDeposu,
+        EpostaAyarlari epostaAyarlari,
+        IEpostaGonderici epostaGonderici,
+        CancellationToken iptal)
+    {
+        string token = SifreHashleyici.RastgeleTokenUret();
+        string tokenHash = SifreHashleyici.TokenHashle(token);
+        await guvenlikDeposu.EpostaDogrulamaTokeniOlusturAsync(kullanici.KullaniciId, tokenHash, 24, iptal);
+
+        string link = $"{epostaAyarlari.WebTabanUrl.TrimEnd('/')}/eposta-dogrula?token={Uri.EscapeDataString(token)}";
+        string guvenliAd = WebUtility.HtmlEncode(kullanici.AdSoyad);
+
+        string html = $"""
+            <div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
+              <h2 style="color:#7c3aed;margin:0 0 12px;">Öğrencidenn — E-posta Doğrulama</h2>
+              <p>Merhaba <strong>{guvenliAd}</strong>,</p>
+              <p>Öğrencidenn hesabını aktifleştirmek için aşağıdaki düğmeye tıkla:</p>
+              <p style="margin:24px 0;">
+                <a href="{link}" style="background:#7c3aed;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block;">
+                  E-posta Adresimi Doğrula
+                </a>
+              </p>
+              <p style="font-size:12px;color:#6b7280;">Bu bağlantı 24 saat geçerlidir. Eğer bu işlemi sen yapmadıysan bu e-postayı görmezden gelebilirsin.</p>
+            </div>
+            """;
+
+        string metin =
+            $"Merhaba {kullanici.AdSoyad},{Environment.NewLine}{Environment.NewLine}" +
+            $"Öğrencidenn hesabını doğrulamak için şu bağlantıyı aç:{Environment.NewLine}{link}{Environment.NewLine}{Environment.NewLine}" +
+            "Bu bağlantı 24 saat geçerlidir.";
+
+        await epostaGonderici.GonderAsync(
+            kullanici.Eposta,
+            "Öğrencidenn — Öğrenci E-postanı Doğrula",
+            html,
+            metin,
+            iptal);
+
+        return link;
     }
 
     private static async Task SignInCookieAsync(HttpContext http, Kullanici kullanici)

@@ -1,0 +1,17 @@
+{
+  "name": "Öğrencidenn",
+  "short_name": "Öğrencidenn",
+  "description": "Tüm üniversiteler arası öğrenci ikinci el pazaryeri",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#7c3aed",
+  "background_color": "#0b0c10",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

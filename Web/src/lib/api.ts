@@ -75,6 +75,13 @@ export interface KayitPayload {
   universite?: string;
 }
 
+export interface KayitResponse {
+  dogrulamaGerekli: boolean;
+  mesaj: string;
+  kullanici: KullaniciMeDto | null;
+  devDogrulamaUrl: string | null;
+}
+
 export interface GirisPayload {
   epostaVeyaOgrenciNo: string;
   sifre: string;
@@ -335,10 +342,23 @@ export const authApi = {
       body: JSON.stringify(payload),
     }),
   register: (payload: KayitPayload) =>
-    apiFetch<KullaniciMeDto>('/api/v1/auth/register', {
+    apiFetch<KayitResponse>('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ mesaj: string }>('/api/v1/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+  resendVerification: (eposta: string) =>
+    apiFetch<{ mesaj: string; devDogrulamaUrl: string | null }>(
+      '/api/v1/auth/resend-verification',
+      {
+        method: 'POST',
+        body: JSON.stringify({ eposta }),
+      }
+    ),
   logout: () =>
     apiFetch<{ mesaj: string }>('/api/v1/auth/logout', {
       method: 'POST',

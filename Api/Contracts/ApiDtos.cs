@@ -8,6 +8,16 @@ public sealed record KayitRequest(
     string Bolum,
     string? Universite);
 
+public sealed record KayitResponse(
+    bool DogrulamaGerekli,
+    string Mesaj,
+    KullaniciMeDto? Kullanici,
+    string? DevDogrulamaUrl);
+
+public sealed record EpostaDogrulaRequest(string Token);
+
+public sealed record DogrulamaTekrarGonderRequest(string Eposta);
+
 public sealed record GirisRequest(
     string EpostaVeyaOgrenciNo,
     string Sifre);

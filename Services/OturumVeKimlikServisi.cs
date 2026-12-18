@@ -65,12 +65,24 @@ public sealed class KullaniciServisi
 
         if (_politika.IzinVerilenEpostaAlanAdlari.Count > 0)
         {
+            int atIndex = temizEposta.IndexOf('@');
+            string domain = atIndex >= 0 ? temizEposta[(atIndex + 1)..] : string.Empty;
+
             bool izinliAlan = _politika.IzinVerilenEpostaAlanAdlari.Any(alan =>
-                temizEposta.EndsWith($"@{alan.TrimStart('@').ToLowerInvariant()}", StringComparison.Ordinal));
+            {
+                string kural = alan.Trim().ToLowerInvariant();
+                if (string.IsNullOrEmpty(kural)) return false;
+
+                if (kural.StartsWith('.'))
+                    return domain.EndsWith(kural, StringComparison.Ordinal) && domain.Length > kural.Length;
+
+                return string.Equals(domain, kural.TrimStart('@'), StringComparison.Ordinal);
+            });
+
             if (!izinliAlan)
             {
-                string alanlar = string.Join(", ", _politika.IzinVerilenEpostaAlanAdlari);
-                return IslemSonucu<Kullanici>.Hata($"Yalnızca izin verilen e-posta uzantıları kabul edilmektedir ({alanlar}).");
+                return IslemSonucu<Kullanici>.Hata(
+                    "Yalnızca üniversite öğrenci e-posta adresleri kabul edilmektedir (ör. ad.soyad@universite.edu.tr).");
             }
         }
 

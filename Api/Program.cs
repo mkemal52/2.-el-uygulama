@@ -18,13 +18,22 @@ if (string.IsNullOrWhiteSpace(baglantiCumlesi))
     baglantiCumlesi = YapilandirmaServisi.AyarlariYukle().Veritabani.BaglantiCumlesi;
 
 var authPolitikasi = builder.Configuration.GetSection("Auth").Get<AuthPolitikasi>() ?? new AuthPolitikasi();
+var epostaAyarlari = builder.Configuration.GetSection("Eposta").Get<EpostaAyarlari>() ?? new EpostaAyarlari();
 string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173"];
 
 builder.Services.AddSingleton(new VeritabaniBaglantisi(baglantiCumlesi));
 builder.Services.AddSingleton(authPolitikasi);
+builder.Services.AddSingleton(epostaAyarlari);
 builder.Services.AddSingleton<IGorselDeposu, DogrudanYolGorselDeposu>();
 builder.Services.AddSingleton<WebGorselServisi>();
+
+if (!string.IsNullOrWhiteSpace(epostaAyarlari.SmtpHost))
+    builder.Services.AddSingleton<IEpostaGonderici, SmtpEpostaGonderici>();
+else
+    builder.Services.AddSingleton<IEpostaGonderici, GelismeEpostaGonderici>();
+
+builder.Services.AddHostedService<OtomatikSiparisOnayServisi>();
 
 builder.Services.AddScoped<KullaniciDeposu>();
 builder.Services.AddScoped<KategoriDeposu>();
@@ -46,7 +55,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.Cookie.Name = "MakuPazar.Auth";
+        options.Cookie.Name = "Ogrencidenn.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -164,7 +173,7 @@ app.Use(async (context, next) =>
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Geçersiz istemci isteği",
-                Detail = "Güvenlik başlığı (X-MakuPazar-Client) eksik veya geçersiz."
+                Detail = "Öğrencidenn güvenlik başlığı (X-MakuPazar-Client) eksik veya geçersiz."
             });
             return;
         }

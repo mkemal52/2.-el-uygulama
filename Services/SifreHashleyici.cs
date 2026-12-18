@@ -89,4 +89,21 @@ public static class SifreHashleyici
         if (!string.IsNullOrEmpty(sifre))
             _ = Dogrula(sifre, SahteHash.Value);
     }
+
+    /// <summary>URL dostu kriptografik olarak rastgele doğrulama tokeni üretir.</summary>
+    public static string RastgeleTokenUret(int byteUzunlugu = 32)
+    {
+        byte[] bytes = RandomNumberGenerator.GetBytes(byteUzunlugu);
+        return Convert.ToBase64String(bytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+    }
+
+    /// <summary>Doğrulama tokenini veritabanında saklamak üzere SHA-256 ile tek yönlü özetler.</summary>
+    public static string TokenHashle(string token)
+    {
+        byte[] hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token));
+        return Convert.ToHexStringLower(hash);
+    }
 }

@@ -68,4 +68,59 @@ public sealed class GuvenlikVeMigrasyonTestleri
         Assert.False(basarili);
         Assert.False(string.IsNullOrWhiteSpace(mesaj));
     }
+
+    [Theory]
+    [InlineData("ali@gmail.com")]
+    [InlineData("ali@fakeedu.tr")]
+    [InlineData("ali@edu.tr")]
+    public async Task KayitOl_EduTrDisiEposta_Reddedilmeli(string gecersizEposta)
+    {
+        var db = BaglantiOlustur();
+        var politika = new AuthPolitikasi
+        {
+            MinimumSifreUzunlugu = 8,
+            IzinVerilenEpostaAlanAdlari = [".edu.tr"]
+        };
+        var servis = new KullaniciServisi(new KullaniciDeposu(db), politika, new GuvenlikDeposu(db));
+
+        var sonuc = await servis.KayitOlAsync(new KullaniciKayitIstegi
+        {
+            OgrenciNo = "221101999",
+            AdSoyad = "Test Öğrenci",
+            Eposta = gecersizEposta,
+            Sifre = "GucluSifre2026!",
+            Universite = "İstanbul Teknik Üniversitesi (İTÜ)",
+            Bolum = "Bilgisayar Mühendisliği"
+        });
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains(".edu.tr", sonuc.Mesaj);
+    }
+
+    [Fact]
+    public void RastgeleTokenVeHash_DeterministikVeFarkliOlmali()
+    {
+        string token1 = SifreHashleyici.RastgeleTokenUret();
+        string token2 = SifreHashleyici.RastgeleTokenUret();
+
+        Assert.NotEqual(token1, token2);
+
+        string hash1a = SifreHashleyici.TokenHashle(token1);
+        string hash1b = SifreHashleyici.TokenHashle(token1);
+        string hash2 = SifreHashleyici.TokenHashle(token2);
+
+        Assert.Equal(64, hash1a.Length);
+        Assert.Equal(hash1a, hash1b);
+        Assert.NotEqual(hash1a, hash2);
+    }
+
+    [Fact]
+    public async Task EpostaDogrula_GecersizToken_BasarisizDonmeli()
+    {
+        var depo = new GuvenlikDeposu(BaglantiOlustur());
+        var (basarili, mesaj) = await depo.EpostaDogrulaAsync("gecersiz-hash");
+
+        Assert.False(basarili);
+        Assert.False(string.IsNullOrWhiteSpace(mesaj));
+    }
 }

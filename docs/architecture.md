@@ -1,17 +1,17 @@
-# MaküPazar — Sistem Mimarisi
+# Öğrencidenn — Sistem Mimarisi
 
 ## Genel Bakış
 
-MaküPazar, mevcut **`.NET 10` `MakuPazar.Core`** iş ve veri katmanını koruyarak WinForms masaüstü uygulamasının yanına **ASP.NET Core Web API (`MakuPazar.Api`)** ve **React + TypeScript (`Web/`)** katmanlarını ekleyen modüler bir yapı kullanır.
+**Öğrencidenn**, mevcut **`.NET 10` `MakuPazar.Core`** iş ve veri katmanını koruyarak WinForms masaüstü uygulamasının yanına **ASP.NET Core Web API (`MakuPazar.Api`)** ve **React + TypeScript (`Web/`)** katmanlarını ekleyen modüler bir yapı kullanır.
 
 ```text
-[ React + TS Web (Vite) ]        [ WinForms (Mevcut) ]        [ Expo Mobil (M6) ]
+[ React + TS Web / PWA ]         [ WinForms (Mevcut) ]        [ Expo Mobil (M6) ]
             |                              |                           |
       Cookie + CSRF                 Doğrudan Core               JWT + Refresh (M6)
             v                              |                           v
 +-----------------------------------------------------------------------------+
 |                    ASP.NET Core 10 Web API (MakuPazar.Api)                  |
-|  Rate Limiting | Security Headers | ProblemDetails | Audit Log | Media API  |
+|  Rate Limit | Security Headers | E-posta Doğrulama | BackgroundService      |
 +-----------------------------------------------------------------------------+
             |                              |
             +--------------+---------------+
@@ -30,12 +30,12 @@ MaküPazar, mevcut **`.NET 10` `MakuPazar.Core`** iş ve veri katmanını koruya
 
 ## Katman Sorumlulukları
 
-- **`Models/`, `DataAccess/`, `Services/` (`MakuPazar.Core`):** UI bağımsız alan modelleri, ADO.NET Stored Procedure depoları, PBKDF2-SHA256 parola hashleme (`SifreHashleyici`), görsel depolama soyutlaması (`IGorselDeposu`) ve iş kuralları.
+- **`Models/`, `DataAccess/`, `Services/` (`MakuPazar.Core`):** UI bağımsız alan modelleri, ADO.NET Stored Procedure depoları, PBKDF2-SHA256 parola hashleme (`SifreHashleyici`), `.edu.tr` alan adı politikası (`AuthPolitikasi`), görsel depolama soyutlaması (`IGorselDeposu`) ve iş kuralları.
 - **`Api/` (`MakuPazar.Api`):**
-  - `Endpoints/`: Minimal API uç noktaları (`AuthEndpoints`, `CatalogEndpoints`, `MediaEndpoints`).
-  - `Contracts/`: İstemciye dönülen güvenli DTO'lar (`OgrenciNo` gibi KVKK verileri yalnızca kullanıcının kendisine döner; `SifreHash` asla dönmez).
-  - `Services/WebGorselServisi.cs`: Magic-byte doğrulamalı dosya yükleme ve yerel disk yolu sızdırmayan URL çevirimi.
-- **`Web/`:** React 19 + TypeScript + Vite + Tailwind CSS v4 + TanStack Query.
+  - `Endpoints/`: Minimal API uç noktaları (`AuthEndpoints`, `CatalogEndpoints`, `MarketplaceEndpoints`, `MediaEndpoints`).
+  - `Contracts/`: İstemciye dönülen güvenli DTO'lar (`OgrenciNo` gibi KVKK verileri yalnızca kullanıcının kendisine ve yöneticiye döner; `SifreHash` asla dönmez).
+  - `Services/`: `WebGorselServisi` (magic-byte doğrulama), `EpostaGonderici` (SMTP / Dev log), `OtomatikSiparisOnayServisi` (15 günlük arka plan onayı).
+- **`Web/`:** React 19 + TypeScript + Vite + Tailwind CSS v4 + TanStack Query + PWA (`manifest.webmanifest`, `sw.js`).
   - Geliştirmede Vite proxy (`/api` ve `/media` → `http://localhost:5080`) ile aynı origin cookie akışı sağlanır.
-  - `TemaRenkleri.cs` renk sisteminden uyarlanan 3 tema (`Koyu`, `Açık`, `Pembe-Yeşil`) CSS değişkenleriyle sunulur.
+  - 3 tema (`Koyu`, `Açık`, `Pembe & Yeşil`) CSS değişkenleriyle sunulur.
 - **`Database/Migrations/`:** Geriye dönük uyumlu, idempotent T-SQL şema ve SP güncellemeleri.

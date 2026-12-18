@@ -53,9 +53,10 @@ const SAYFA_BASLIKLARI: { prefix: string; title: string; subtitle: string }[] = 
   { prefix: '/ilan-ver', title: 'Yeni İlan Oluştur', subtitle: 'Satış veya ihtiyaç ilanı yayınla' },
   { prefix: '/satici/', title: 'Satıcı Profili', subtitle: 'Satıcının aktif ilanları ve değerlendirmeleri' },
   { prefix: '/ilan/', title: 'İlan Detayı', subtitle: 'Ürün bilgileri ve işlem seçenekleri' },
-  { prefix: '/giris', title: 'Giriş Yap', subtitle: 'MaküPazar hesabına oturum aç' },
-  { prefix: '/kayit', title: 'Kayıt Ol', subtitle: 'Yeni kampüs pazaryeri hesabı oluştur' },
-  { prefix: '/', title: 'Ana Sayfa', subtitle: 'MAKÜ kampüs içi ikinci el vitrini' },
+  { prefix: '/giris', title: 'Giriş Yap', subtitle: 'Öğrencidenn hesabına oturum aç' },
+  { prefix: '/kayit', title: 'Kayıt Ol', subtitle: 'Üniversite e-postanla yeni hesap oluştur' },
+  { prefix: '/eposta-dogrula', title: 'E-posta Doğrulama', subtitle: 'Öğrenci e-posta adresini onayla' },
+  { prefix: '/', title: 'Ana Sayfa', subtitle: 'Üniversiteler arası ikinci el vitrini' },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unreadNotifications = notifications.filter((n) => !n.okunduMu).length;
 
   useEffect(() => {
-    const baseTitle = 'MaküPazar — Kampüs İkinci El Pazaryeri';
+    const baseTitle = 'Öğrencidenn — Üniversite Öğrenci Pazaryeri';
     document.title =
       unreadNotifications > 0 ? `(${unreadNotifications}) ${baseTitle}` : baseTitle;
   }, [unreadNotifications]);
@@ -205,10 +206,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
               }}
             >
-              M
+              Ö
             </span>
             {!compact && (
-              <span className="truncate text-base font-bold tracking-tight">MaküPazar</span>
+              <span className="truncate text-base font-bold tracking-tight">Öğrencidenn</span>
             )}
           </Link>
 
@@ -293,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <div className="flex items-center gap-1.5 font-semibold">
                 <GraduationCap className="h-4 w-4 shrink-0" />
-                <span>MAKÜ Kampüs</span>
+                <span>Üniversite Kampüsleri</span>
               </div>
               <p
                 className="mt-1 truncate"
@@ -601,7 +602,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1">{children}</main>
 
         <footer className="border-t border-[var(--border)] bg-[var(--surface)]/70 py-4 text-center text-xs text-[var(--muted)]">
-          MaküPazar — Burdur Mehmet Akif Ersoy Üniversitesi Öğrenci Pazaryeri
+          Öğrencidenn — Tüm Üniversiteler Öğrenci İkinci El Pazaryeri
         </footer>
       </div>
     </div>

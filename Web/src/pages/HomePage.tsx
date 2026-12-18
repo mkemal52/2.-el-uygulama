@@ -108,7 +108,7 @@ export function HomePage() {
               className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-sm"
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Burdur MAKÜ Kampüs Pazaryeri
+              Tüm Üniversiteler • Öğrenci Pazaryeri
             </span>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Kampüs içinde güvenle al, sat veya ihtiyacını paylaş

@@ -268,7 +268,7 @@ export function ListingFormPage() {
               rows={4}
               value={aciklama}
               onChange={(e) => setAciklama(e.target.value)}
-              placeholder="Ürünün durumu, teslim noktası (ör. İstiklal Yerleşkesi) veya detaylarını yaz..."
+              placeholder="Ürünün durumu, teslim noktası (ör. kampüs kütüphanesi / merkezi yemekhane) veya detaylarını yaz..."
               maxLength={2000}
               required
             />

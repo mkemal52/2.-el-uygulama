@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { CheckCircle2, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { ApiError } from '../lib/api';
+import { ApiError, authApi } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
 
 export function LoginPage() {
@@ -15,18 +15,44 @@ export function LoginPage() {
   const [sifre, setSifre] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
+  const [devUrl, setDevUrl] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResendInfo(null);
+    setDevUrl(null);
+    setNeedsVerify(false);
     setSubmitting(true);
     try {
       await login({ epostaVeyaOgrenciNo: kimlik.trim(), sifre });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Giriş yapılamadı.');
+      const msg = err instanceof ApiError ? err.message : 'Giriş yapılamadı.';
+      setError(msg);
+      if (msg.toLowerCase().includes('doğrulayın')) {
+        setNeedsVerify(true);
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!kimlik.trim()) return;
+    setResending(true);
+    setResendInfo(null);
+    try {
+      const res = await authApi.resendVerification(kimlik.trim());
+      setResendInfo(res.mesaj);
+      setDevUrl(res.devDogrulamaUrl);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Bağlantı gönderilemedi.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -37,9 +63,9 @@ export function LoginPage() {
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)]">
             <LogIn className="h-5 w-5" />
           </div>
-          <h1 className="text-xl font-bold">MaküPazar’a Giriş Yap</h1>
+          <h1 className="text-xl font-bold">Öğrencidenn’e Giriş Yap</h1>
           <p className="text-sm text-[var(--muted)]">
-            E-posta adresin veya öğrenci numaranla oturum aç.
+            Üniversite e-posta adresin veya öğrenci numaranla oturum aç.
           </p>
         </div>
 
@@ -51,7 +77,7 @@ export function LoginPage() {
             <Input
               value={kimlik}
               onChange={(e) => setKimlik(e.target.value)}
-              placeholder="ornek@ogr.mehmetakif.edu.tr"
+              placeholder="ad.soyad@universite.edu.tr"
               autoComplete="username"
               required
             />
@@ -70,8 +96,36 @@ export function LoginPage() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
-              {error}
+            <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)] space-y-2">
+              <p>{error}</p>
+              {needsVerify && (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={handleResend}
+                  className="inline-flex items-center gap-1.5 font-semibold underline cursor-pointer"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  {resending ? 'Gönderiliyor...' : 'Doğrulama e-postasını tekrar gönder'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {resendInfo && (
+            <div className="rounded-xl border border-[var(--success)]/30 bg-[var(--success-bg)] px-3.5 py-2.5 text-xs text-[var(--success)] space-y-2">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{resendInfo}</span>
+              </div>
+              {devUrl && (
+                <a
+                  href={devUrl}
+                  className="block rounded-lg bg-[var(--primary)] px-3 py-2 text-center font-semibold text-white hover:opacity-95"
+                >
+                  [Geliştirme Modu] E-postayı Şimdi Doğrula
+                </a>
+              )}
             </div>
           )}
 

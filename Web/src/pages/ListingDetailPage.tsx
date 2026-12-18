@@ -42,7 +42,7 @@ export function ListingDetailPage() {
 
   const [teklifTutari, setTeklifTutari] = useState('');
   const [teklifAciklama, setTeklifAciklama] = useState('');
-  const [teslimNoktasi, setTeslimNoktasi] = useState('MAKÜ İstiklal Yerleşkesi');
+  const [teslimNoktasi, setTeslimNoktasi] = useState('Kampüs İçi Elden Teslim');
 
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 

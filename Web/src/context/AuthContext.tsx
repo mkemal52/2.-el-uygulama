@@ -4,6 +4,7 @@ import {
   authApi,
   type GirisPayload,
   type KayitPayload,
+  type KayitResponse,
   type KullaniciMeDto,
 } from '../lib/api';
 
@@ -11,7 +12,7 @@ interface AuthContextValue {
   user: KullaniciMeDto | null;
   isLoading: boolean;
   login: (payload: GirisPayload) => Promise<KullaniciMeDto>;
-  register: (payload: KayitPayload) => Promise<KullaniciMeDto>;
+  register: (payload: KayitPayload) => Promise<KayitResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -43,10 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (payload: KayitPayload) => {
-    const me = await authApi.register(payload);
-    queryClient.setQueryData(['auth', 'me'], me);
-    await queryClient.invalidateQueries({ queryKey: ['listings'] });
-    return me;
+    const res = await authApi.register(payload);
+    if (!res.dogrulamaGerekli && res.kullanici) {
+      queryClient.setQueryData(['auth', 'me'], res.kullanici);
+      await queryClient.invalidateQueries({ queryKey: ['listings'] });
+    }
+    return res;
   };
 
   const logout = async () => {
