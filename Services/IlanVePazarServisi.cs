@@ -361,6 +361,114 @@ public sealed class RaporVeYonetimServisi
     public Task<IReadOnlyList<YoneticiIlanOzeti>> TumIlanlariGetirAsync(CancellationToken iptal = default) =>
         _raporDeposu.TumIlanlariGetirAsync(iptal);
 
+    public Task<IReadOnlyList<YoneticiKullaniciOzeti>> TumKullanicilariGetirAsync(CancellationToken iptal = default) =>
+        _raporDeposu.TumKullanicilariGetirAsync(iptal);
+
+    public async Task<IslemSonucu> KullaniciDurumGuncelleAsync(
+        int islemYapanKullaniciId,
+        string islemYapanRol,
+        int hedefKullaniciId,
+        bool aktifMi,
+        CancellationToken iptal = default)
+    {
+        if (!string.Equals(islemYapanRol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase))
+            return IslemSonucu.Hata("Bu işlem için yönetici yetkisi gerekir.");
+
+        if (islemYapanKullaniciId == hedefKullaniciId && !aktifMi)
+            return IslemSonucu.Hata("Kendi yönetici hesabınızı pasife alamazsınız.");
+
+        try
+        {
+            await _raporDeposu.KullaniciDurumGuncelleAsync(hedefKullaniciId, aktifMi, iptal);
+            return IslemSonucu.Tamam(aktifMi ? "Kullanıcı hesabı aktifleştirildi." : "Kullanıcı hesabı pasife alındı.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
+    public async Task<IslemSonucu> KullaniciRolGuncelleAsync(
+        int islemYapanKullaniciId,
+        string islemYapanRol,
+        int hedefKullaniciId,
+        string yeniRol,
+        CancellationToken iptal = default)
+    {
+        if (!string.Equals(islemYapanRol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase))
+            return IslemSonucu.Hata("Bu işlem için yönetici yetkisi gerekir.");
+
+        string temizRol = string.Equals(yeniRol?.Trim(), KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase)
+            ? KullaniciRolleri.Yonetici
+            : string.Equals(yeniRol?.Trim(), KullaniciRolleri.Ogrenci, StringComparison.OrdinalIgnoreCase)
+                ? KullaniciRolleri.Ogrenci
+                : string.Empty;
+
+        if (string.IsNullOrEmpty(temizRol))
+            return IslemSonucu.Hata("Geçersiz kullanıcı rolü.");
+
+        if (islemYapanKullaniciId == hedefKullaniciId && !string.Equals(temizRol, KullaniciRolleri.Yonetici, StringComparison.Ordinal))
+            return IslemSonucu.Hata("Kendi yönetici yetkinizi kaldıramazsınız.");
+
+        try
+        {
+            await _raporDeposu.KullaniciRolGuncelleAsync(hedefKullaniciId, temizRol, iptal);
+            return IslemSonucu.Tamam(temizRol == KullaniciRolleri.Yonetici
+                ? "Kullanıcı yönetici yapıldı."
+                : "Kullanıcı öğrenci rolüne çekildi.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
+    public async Task<IslemSonucu> KullaniciEpostaOnaylaAsync(
+        string islemYapanRol,
+        int hedefKullaniciId,
+        bool dogrulandiMi,
+        CancellationToken iptal = default)
+    {
+        if (!string.Equals(islemYapanRol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase))
+            return IslemSonucu.Hata("Bu işlem için yönetici yetkisi gerekir.");
+
+        try
+        {
+            await _raporDeposu.KullaniciEpostaOnaylaAsync(hedefKullaniciId, dogrulandiMi, iptal);
+            return IslemSonucu.Tamam(dogrulandiMi ? "Kullanıcı e-postası onaylandı." : "E-posta onayı kaldırıldı.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
+    public async Task<IslemSonucu> IlanDurumGuncelleAsync(
+        string islemYapanRol,
+        int ilanId,
+        string yeniDurum,
+        CancellationToken iptal = default)
+    {
+        if (!string.Equals(islemYapanRol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase))
+            return IslemSonucu.Hata("Bu işlem için yönetici yetkisi gerekir.");
+
+        string temizDurum = yeniDurum?.Trim() ?? string.Empty;
+        if (temizDurum is not (IlanDurumlari.Aktif or IlanDurumlari.Pasif or IlanDurumlari.Kaldirildi))
+            return IslemSonucu.Hata("Geçersiz ilan durumu.");
+
+        try
+        {
+            bool guncellendi = await _raporDeposu.IlanDurumGuncelleAsync(ilanId, temizDurum, iptal);
+            return guncellendi
+                ? IslemSonucu.Tamam($"İlan durumu '{temizDurum}' olarak güncellendi.")
+                : IslemSonucu.Hata("İlan bulunamadı veya satıldığı için durumu değiştirilemez.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
     public async Task<IslemSonucu<int>> KategoriEkleAsync(string rol, string kategoriAdi, string? aciklama, CancellationToken iptal = default)
     {
         if (!string.Equals(rol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase))

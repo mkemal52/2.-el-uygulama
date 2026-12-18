@@ -28,8 +28,12 @@ export function LoginPage() {
     setNeedsVerify(false);
     setSubmitting(true);
     try {
-      await login({ epostaVeyaOgrenciNo: kimlik.trim(), sifre });
-      navigate(from, { replace: true });
+      const me = await login({ epostaVeyaOgrenciNo: kimlik.trim(), sifre });
+      if (me.rol === 'Yonetici' && from === '/') {
+        navigate('/yonetim', { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Giriş yapılamadı.';
       setError(msg);
@@ -65,19 +69,19 @@ export function LoginPage() {
           </div>
           <h1 className="text-xl font-bold">Öğrencidenn’e Giriş Yap</h1>
           <p className="text-sm text-[var(--muted)]">
-            Üniversite e-posta adresin veya öğrenci numaranla oturum aç.
+            Üniversite e-posta adresin, öğrenci numaran veya kullanıcı adınla oturum aç.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium">
-              E-posta veya Öğrenci Numarası
+              Kullanıcı Adı, E-posta veya Öğrenci No
             </label>
             <Input
               value={kimlik}
               onChange={(e) => setKimlik(e.target.value)}
-              placeholder="ad.soyad@universite.edu.tr"
+              placeholder="ad.soyad@universite.edu.tr veya kullanıcı adı"
               autoComplete="username"
               required
             />

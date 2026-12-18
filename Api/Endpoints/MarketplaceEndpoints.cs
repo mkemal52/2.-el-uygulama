@@ -631,6 +631,166 @@ public static class MarketplaceEndpoints
                 i.OlusturmaTarihi)).ToList();
             return Results.Ok(dto);
         });
+
+        admin.MapPost("/listings/{id:int}/status", async (
+            int id,
+            IlanDurumRequest req,
+            ClaimsPrincipal user,
+            RaporVeYonetimServisi raporServisi,
+            CancellationToken iptal) =>
+        {
+            var sonuc = await raporServisi.IlanDurumGuncelleAsync(user.GetRol(), id, req.IlanDurumu, iptal);
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
+
+        admin.MapGet("/users", async (
+            RaporVeYonetimServisi raporServisi,
+            WebGorselServisi gorselServisi,
+            CancellationToken iptal) =>
+        {
+            var liste = await raporServisi.TumKullanicilariGetirAsync(iptal);
+            var dto = liste.Select(u => new YoneticiKullaniciDto(
+                u.KullaniciId,
+                u.OgrenciNo,
+                u.AdSoyad,
+                u.Eposta,
+                u.Universite,
+                u.Bolum,
+                u.Rol,
+                gorselServisi.UrlCevir(u.ProfilFotoYolu),
+                u.AktifMi,
+                u.EpostaDogrulandiMi,
+                u.KayitTarihi,
+                u.KilitBitisTarihiUtc,
+                u.IlanSayisi)).ToList();
+            return Results.Ok(dto);
+        });
+
+        admin.MapPut("/users/{id:int}", async (
+            int id,
+            YoneticiKullaniciGuncelleRequest req,
+            ClaimsPrincipal user,
+            KullaniciDeposu kullaniciDeposu,
+            KullaniciServisi kullaniciServisi,
+            CancellationToken iptal) =>
+        {
+            int? adminId = user.GetKullaniciId();
+            if (adminId is null)
+                return Results.Unauthorized();
+
+            var mevcut = await kullaniciDeposu.ProfilGetirAsync(id, iptal);
+            if (mevcut is null)
+                return Results.Problem(detail: "Kullanıcı bulunamadı.", statusCode: StatusCodes.Status404NotFound);
+
+            var sonuc = await kullaniciServisi.ProfilGuncelleAsync(
+                adminId.Value,
+                user.GetRol(),
+                new ProfilGuncellemeIstegi
+                {
+                    KullaniciId = id,
+                    AdSoyad = req.AdSoyad,
+                    OgrenciNo = req.OgrenciNo,
+                    Universite = req.Universite,
+                    Bolum = req.Bolum,
+                    ProfilFotoYolu = mevcut.ProfilFotoYolu
+                },
+                iptal);
+
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse("Kullanıcı bilgileri güncellendi."));
+        });
+
+        admin.MapPost("/users/{id:int}/status", async (
+            int id,
+            KullaniciDurumRequest req,
+            ClaimsPrincipal user,
+            RaporVeYonetimServisi raporServisi,
+            CancellationToken iptal) =>
+        {
+            int? adminId = user.GetKullaniciId();
+            if (adminId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await raporServisi.KullaniciDurumGuncelleAsync(
+                adminId.Value,
+                user.GetRol(),
+                id,
+                req.AktifMi,
+                iptal);
+
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
+
+        admin.MapPost("/users/{id:int}/role", async (
+            int id,
+            KullaniciRolRequest req,
+            ClaimsPrincipal user,
+            RaporVeYonetimServisi raporServisi,
+            CancellationToken iptal) =>
+        {
+            int? adminId = user.GetKullaniciId();
+            if (adminId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await raporServisi.KullaniciRolGuncelleAsync(
+                adminId.Value,
+                user.GetRol(),
+                id,
+                req.Rol,
+                iptal);
+
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
+
+        admin.MapPost("/users/{id:int}/verify-email", async (
+            int id,
+            KullaniciEpostaOnayRequest req,
+            ClaimsPrincipal user,
+            RaporVeYonetimServisi raporServisi,
+            CancellationToken iptal) =>
+        {
+            var sonuc = await raporServisi.KullaniciEpostaOnaylaAsync(
+                user.GetRol(),
+                id,
+                req.EpostaDogrulandiMi,
+                iptal);
+
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
     }
 
     private static SaticiProfilOzetiDto MapSaticiOzet(SaticiProfilOzeti o, WebGorselServisi gorsel) => new(

@@ -316,3 +316,32 @@ public sealed record YoneticiIlanOzetiDto(
     string SaticiAdSoyad,
     string? SaticiOgrenciNo,
     DateTime OlusturmaTarihi);
+
+public sealed record YoneticiKullaniciDto(
+    int KullaniciId,
+    string? OgrenciNo,
+    string AdSoyad,
+    string Eposta,
+    string Universite,
+    string Bolum,
+    string Rol,
+    string? ProfilFotoUrl,
+    bool AktifMi,
+    bool EpostaDogrulandiMi,
+    DateTime KayitTarihi,
+    DateTime? KilitBitisTarihiUtc,
+    int IlanSayisi);
+
+public sealed record KullaniciDurumRequest(bool AktifMi);
+
+public sealed record KullaniciRolRequest(string Rol);
+
+public sealed record KullaniciEpostaOnayRequest(bool EpostaDogrulandiMi);
+
+public sealed record YoneticiKullaniciGuncelleRequest(
+    string AdSoyad,
+    string? OgrenciNo,
+    string Universite,
+    string Bolum);
+
+public sealed record IlanDurumRequest(string IlanDurumu);

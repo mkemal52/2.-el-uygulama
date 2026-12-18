@@ -301,6 +301,29 @@ export interface YoneticiIlanOzetiDto {
   olusturmaTarihi: string;
 }
 
+export interface YoneticiKullaniciDto {
+  kullaniciId: number;
+  ogrenciNo: string | null;
+  adSoyad: string;
+  eposta: string;
+  universite: string;
+  bolum: string;
+  rol: 'Ogrenci' | 'Yonetici' | string;
+  profilFotoUrl: string | null;
+  aktifMi: boolean;
+  epostaDogrulandiMi: boolean;
+  kayitTarihi: string;
+  kilitBitisTarihiUtc: string | null;
+  ilanSayisi: number;
+}
+
+export interface YoneticiKullaniciGuncellePayload {
+  adSoyad: string;
+  ogrenciNo: string | null;
+  universite: string;
+  bolum: string;
+}
+
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('X-MakuPazar-Client', 'web');
@@ -511,6 +534,32 @@ export const adminApi = {
       body: JSON.stringify({ kategoriAdi, aciklama: aciklama || null }),
     }),
   listings: () => apiFetch<YoneticiIlanOzetiDto[]>('/api/v1/admin/listings'),
+  setListingStatus: (id: number, ilanDurumu: 'Aktif' | 'Pasif' | 'Kaldirildi') =>
+    apiFetch<{ mesaj: string }>(`/api/v1/admin/listings/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ ilanDurumu }),
+    }),
+  users: () => apiFetch<YoneticiKullaniciDto[]>('/api/v1/admin/users'),
+  updateUser: (id: number, payload: YoneticiKullaniciGuncellePayload) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/admin/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  setUserStatus: (id: number, aktifMi: boolean) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/admin/users/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ aktifMi }),
+    }),
+  setUserRole: (id: number, rol: 'Ogrenci' | 'Yonetici') =>
+    apiFetch<{ mesaj: string }>(`/api/v1/admin/users/${id}/role`, {
+      method: 'POST',
+      body: JSON.stringify({ rol }),
+    }),
+  setUserEmailVerified: (id: number, epostaDogrulandiMi: boolean) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/admin/users/${id}/verify-email`, {
+      method: 'POST',
+      body: JSON.stringify({ epostaDogrulandiMi }),
+    }),
 };
 
 export const mediaApi = {

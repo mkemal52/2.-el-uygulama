@@ -155,3 +155,23 @@ public sealed class YoneticiIlanOzeti
     public string? SaticiOgrenciNo { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
 }
+
+/// <summary>
+/// Yönetici panelindeki kullanıcı yönetimi tablosu için kullanıcı özet DTO'su (şifre hash'i içermez).
+/// </summary>
+public sealed class YoneticiKullaniciOzeti
+{
+    public int KullaniciId { get; set; }
+    public string? OgrenciNo { get; set; }
+    public string AdSoyad { get; set; } = string.Empty;
+    public string Eposta { get; set; } = string.Empty;
+    public string Universite { get; set; } = string.Empty;
+    public string Bolum { get; set; } = string.Empty;
+    public string Rol { get; set; } = KullaniciRolleri.Ogrenci;
+    public string? ProfilFotoYolu { get; set; }
+    public bool AktifMi { get; set; }
+    public bool EpostaDogrulandiMi { get; set; }
+    public DateTime KayitTarihi { get; set; }
+    public DateTime? KilitBitisTarihiUtc { get; set; }
+    public int IlanSayisi { get; set; }
+}

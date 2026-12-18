@@ -144,4 +144,72 @@ public sealed class RaporVeYonetimDeposu
         }
         return liste;
     }
+
+    // Yönetici kullanıcı yönetimi tablosu için tüm kullanıcıları (şifre hash'i olmadan) sp_YoneticiKullaniciListesi ile getirir
+    public async Task<IReadOnlyList<YoneticiKullaniciOzeti>> TumKullanicilariGetirAsync(CancellationToken iptal = default)
+    {
+        var liste = new List<YoneticiKullaniciOzeti>();
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_YoneticiKullaniciListesi");
+
+        await using var r = await komut.ExecuteReaderAsync(iptal);
+        while (await r.ReadAsync(iptal))
+        {
+            liste.Add(new YoneticiKullaniciOzeti
+            {
+                KullaniciId = r.GetInt32(r.GetOrdinal("KullaniciId")),
+                OgrenciNo = r.IsDBNull(r.GetOrdinal("OgrenciNo")) ? null : r.GetString(r.GetOrdinal("OgrenciNo")),
+                AdSoyad = r.GetString(r.GetOrdinal("AdSoyad")),
+                Eposta = r.GetString(r.GetOrdinal("Eposta")),
+                Universite = r.GetString(r.GetOrdinal("Universite")),
+                Bolum = r.GetString(r.GetOrdinal("Bolum")),
+                Rol = r.GetString(r.GetOrdinal("Rol")),
+                ProfilFotoYolu = r.IsDBNull(r.GetOrdinal("ProfilFotoYolu")) ? null : r.GetString(r.GetOrdinal("ProfilFotoYolu")),
+                AktifMi = r.GetBoolean(r.GetOrdinal("AktifMi")),
+                EpostaDogrulandiMi = r.GetBoolean(r.GetOrdinal("EpostaDogrulandiMi")),
+                KayitTarihi = r.GetDateTime(r.GetOrdinal("KayitTarihi")),
+                KilitBitisTarihiUtc = r.IsDBNull(r.GetOrdinal("KilitBitisTarihiUtc")) ? null : r.GetDateTime(r.GetOrdinal("KilitBitisTarihiUtc")),
+                IlanSayisi = r.GetInt32(r.GetOrdinal("IlanSayisi"))
+            });
+        }
+        return liste;
+    }
+
+    public async Task KullaniciDurumGuncelleAsync(int kullaniciId, bool aktifMi, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_YoneticiKullaniciDurumGuncelle");
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@AktifMi", SqlDbType.Bit).Value = aktifMi;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task KullaniciRolGuncelleAsync(int kullaniciId, string rol, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_YoneticiKullaniciRolGuncelle");
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@Rol", SqlDbType.NVarChar, 20).Value = rol;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task KullaniciEpostaOnaylaAsync(int kullaniciId, bool dogrulandiMi, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_YoneticiKullaniciEpostaOnayla");
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@EpostaDogrulandiMi", SqlDbType.Bit).Value = dogrulandiMi;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task<bool> IlanDurumGuncelleAsync(int ilanId, string yeniDurum, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_YoneticiIlanDurumGuncelle");
+        komut.Parameters.Add("@IlanId", SqlDbType.Int).Value = ilanId;
+        komut.Parameters.Add("@IlanDurumu", SqlDbType.NVarChar, 20).Value = yeniDurum;
+
+        object? sonuc = await komut.ExecuteScalarAsync(iptal);
+        return sonuc is not null && Convert.ToInt32(sonuc) > 0;
+    }
 }
