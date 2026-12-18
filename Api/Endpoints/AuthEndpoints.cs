@@ -85,6 +85,8 @@ public static class AuthEndpoints
                     guvenlikDeposu,
                     epostaAyarlari,
                     epostaGonderici,
+                    http,
+                    env,
                     iptal);
 
                 string? devLink = env.IsDevelopment() && !epostaGonderici.SmtpAktifMi ? link : null;
@@ -146,6 +148,7 @@ public static class AuthEndpoints
             EpostaAyarlari epostaAyarlari,
             IEpostaGonderici epostaGonderici,
             IWebHostEnvironment env,
+            HttpContext http,
             CancellationToken iptal) =>
         {
             const string genelMesaj =
@@ -165,6 +168,8 @@ public static class AuthEndpoints
                             guvenlikDeposu,
                             epostaAyarlari,
                             epostaGonderici,
+                            http,
+                            env,
                             iptal);
 
                         if (env.IsDevelopment() && !epostaGonderici.SmtpAktifMi)
@@ -248,6 +253,8 @@ public static class AuthEndpoints
                         guvenlikDeposu,
                         epostaAyarlari,
                         epostaGonderici,
+                        http,
+                        env,
                         iptal);
 
                     if (env.IsDevelopment() && !epostaGonderici.SmtpAktifMi)
@@ -405,18 +412,45 @@ public static class AuthEndpoints
         return group;
     }
 
+    private static string WebTabanUrlCoz(
+        EpostaAyarlari epostaAyarlari,
+        HttpContext http,
+        IWebHostEnvironment env)
+    {
+        if (env.IsDevelopment())
+        {
+            string host = http.Request.Host.Host;
+            if (host.EndsWith(".trycloudflare.com", StringComparison.OrdinalIgnoreCase))
+                return $"https://{http.Request.Host.Value}";
+
+            string? origin = http.Request.Headers.Origin.ToString();
+            if (!string.IsNullOrWhiteSpace(origin) &&
+                Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase) &&
+                uri.Host.EndsWith(".trycloudflare.com", StringComparison.OrdinalIgnoreCase))
+            {
+                return uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+            }
+        }
+
+        return epostaAyarlari.WebTabanUrl.TrimEnd('/');
+    }
+
     private static async Task<string> OlusturVeDogrulamaEpostasiGonderAsync(
         Kullanici kullanici,
         GuvenlikDeposu guvenlikDeposu,
         EpostaAyarlari epostaAyarlari,
         IEpostaGonderici epostaGonderici,
+        HttpContext http,
+        IWebHostEnvironment env,
         CancellationToken iptal)
     {
         string token = SifreHashleyici.RastgeleTokenUret();
         string tokenHash = SifreHashleyici.TokenHashle(token);
         await guvenlikDeposu.EpostaDogrulamaTokeniOlusturAsync(kullanici.KullaniciId, tokenHash, 24, iptal);
 
-        string link = $"{epostaAyarlari.WebTabanUrl.TrimEnd('/')}/eposta-dogrula?token={Uri.EscapeDataString(token)}";
+        string tabanUrl = WebTabanUrlCoz(epostaAyarlari, http, env);
+        string link = $"{tabanUrl}/eposta-dogrula?token={Uri.EscapeDataString(token)}";
         string guvenliAd = WebUtility.HtmlEncode(kullanici.AdSoyad);
 
         string html = $"""
@@ -453,13 +487,16 @@ public static class AuthEndpoints
         GuvenlikDeposu guvenlikDeposu,
         EpostaAyarlari epostaAyarlari,
         IEpostaGonderici epostaGonderici,
+        HttpContext http,
+        IWebHostEnvironment env,
         CancellationToken iptal)
     {
         string token = SifreHashleyici.RastgeleTokenUret();
         string tokenHash = SifreHashleyici.TokenHashle(token);
         await guvenlikDeposu.SifreSifirlamaTokeniOlusturAsync(kullanici.KullaniciId, tokenHash, 30, iptal);
 
-        string link = $"{epostaAyarlari.WebTabanUrl.TrimEnd('/')}/sifre-sifirla?token={Uri.EscapeDataString(token)}";
+        string tabanUrl = WebTabanUrlCoz(epostaAyarlari, http, env);
+        string link = $"{tabanUrl}/sifre-sifirla?token={Uri.EscapeDataString(token)}";
         string guvenliAd = WebUtility.HtmlEncode(kullanici.AdSoyad);
 
         string html = $"""

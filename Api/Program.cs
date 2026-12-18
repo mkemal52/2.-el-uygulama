@@ -166,6 +166,15 @@ app.Use(async (context, next) =>
     await next();
 });
 
+string wwwrootDir = app.Environment.WebRootPath
+    ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+bool spaHazir = File.Exists(Path.Combine(wwwrootDir, "index.html"));
+if (spaHazir)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseCors("WebApp");
 app.UseAuthentication();
 app.UseAuthorization();
@@ -213,12 +222,8 @@ app.MapMediaEndpoints(apiV1);
 
 app.Map("/api/{**catchall}", () => Results.NotFound());
 
-string wwwrootDir = app.Environment.WebRootPath
-    ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
-if (File.Exists(Path.Combine(wwwrootDir, "index.html")))
+if (spaHazir)
 {
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
     app.MapFallbackToFile("index.html");
 }
 

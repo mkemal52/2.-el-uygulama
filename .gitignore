@@ -27,5 +27,6 @@ Mobile/dist/
 
 # API uploads & DB backups
 Api/AppData/
+Api/wwwroot/
 *.bak
 backups/
