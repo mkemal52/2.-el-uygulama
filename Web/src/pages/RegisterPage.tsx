@@ -1,53 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, MailCheck, RefreshCw, UserPlus } from 'lucide-react';
+import { CheckCircle2, Lock, MailCheck, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, authApi, type KayitResponse } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
-
-const UNIVERSITELER = [
-  'Burdur Mehmet Akif Ersoy Üniversitesi (MAKÜ)',
-  'İstanbul Teknik Üniversitesi (İTÜ)',
-  'Orta Doğu Teknik Üniversitesi (ODTÜ)',
-  'Boğaziçi Üniversitesi',
-  'Hacettepe Üniversitesi',
-  'Ankara Üniversitesi',
-  'İstanbul Üniversitesi',
-  'İstanbul Üniversitesi-Cerrahpaşa',
-  'Ege Üniversitesi',
-  'Dokuz Eylül Üniversitesi',
-  'Gazi Üniversitesi',
-  'Yıldız Teknik Üniversitesi',
-  'Marmara Üniversitesi',
-  'Akdeniz Üniversitesi',
-  'Selçuk Üniversitesi',
-  'Süleyman Demirel Üniversitesi',
-  'Pamukkale Üniversitesi',
-  'Anadolu Üniversitesi',
-  'Eskişehir Teknik Üniversitesi',
-  'Eskişehir Osmangazi Üniversitesi',
-  'Sakarya Üniversitesi',
-  'Kocaeli Üniversitesi',
-  'Bursa Uludağ Üniversitesi',
-  'Erciyes Üniversitesi',
-  'Çukurova Üniversitesi',
-  'Karadeniz Teknik Üniversitesi',
-  'Atatürk Üniversitesi',
-  'Fırat Üniversitesi',
-  'Ondokuz Mayıs Üniversitesi',
-  'İnönü Üniversitesi',
-  'Mersin Üniversitesi',
-  'Gaziantep Üniversitesi',
-  'Bilkent Üniversitesi',
-  'Koç Üniversitesi',
-  'Sabancı Üniversitesi',
-  'TOBB Ekonomi ve Teknoloji Üniversitesi',
-  'Özyeğin Üniversitesi',
-  'Bahçeşehir Üniversitesi',
-  'Başkent Üniversitesi',
-  'Yeditepe Üniversitesi',
-  'İzmir Yüksek Teknoloji Enstitüsü',
-];
 
 function gecerliOgrenciEpostasiMi(eposta: string): boolean {
   const temiz = eposta.trim().toLowerCase();
@@ -55,6 +11,18 @@ function gecerliOgrenciEpostasiMi(eposta: string): boolean {
   if (atIndex <= 0) return false;
   const domain = temiz.slice(atIndex + 1);
   return domain.endsWith('.edu.tr') && domain.length > '.edu.tr'.length;
+}
+
+function gecerliAdSoyadMi(adSoyad: string): boolean {
+  const kelimeler = adSoyad.trim().split(/\s+/).filter(Boolean);
+  if (kelimeler.length < 2 || kelimeler.length > 6) return false;
+  return kelimeler.every((k) => {
+    if (k.length < 2 || !/^\p{L}+$/u.test(k)) return false;
+    if (k.length >= 3 && k.toLocaleLowerCase('tr-TR').split('').every((ch, _, arr) => ch === arr[0])) {
+      return false;
+    }
+    return true;
+  });
 }
 
 export function RegisterPage() {
@@ -67,15 +35,62 @@ export function RegisterPage() {
   const [bolum, setBolum] = useState('');
   const [universite, setUniversite] = useState('');
   const [sifre, setSifre] = useState('');
+  const [resolvedOgrNo, setResolvedOgrNo] = useState<string | null>(null);
+  const [resolvedUniv, setResolvedUniv] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState<KayitResponse | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    const temiz = eposta.trim();
+    if (!gecerliOgrenciEpostasiMi(temiz)) {
+      setResolvedUniv(null);
+      setResolvedOgrNo(null);
+      setUniversite('');
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await authApi.resolveEmail(temiz);
+        if (cancelled) return;
+        if (res.gecerliEduTr) {
+          setResolvedUniv(res.universite);
+          setUniversite(res.universite ?? '');
+          setResolvedOgrNo(res.ogrenciNo);
+          if (res.ogrenciNo) {
+            setOgrenciNo(res.ogrenciNo);
+          }
+        } else {
+          setResolvedUniv(null);
+          setResolvedOgrNo(null);
+          setUniversite('');
+        }
+      } catch {
+        if (!cancelled) {
+          setResolvedUniv(null);
+          setResolvedOgrNo(null);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [eposta]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!gecerliAdSoyadMi(adSoyad)) {
+      setError('Lütfen geçerli bir ad ve soyad giriniz (yalnızca harf, en az iki kelime).');
+      return;
+    }
 
     if (!gecerliOgrenciEpostasiMi(eposta)) {
       setError(
@@ -93,10 +108,10 @@ export function RegisterPage() {
     try {
       const res = await register({
         adSoyad: adSoyad.trim(),
-        ogrenciNo: ogrenciNo.trim(),
+        ogrenciNo: (resolvedOgrNo ?? ogrenciNo).trim(),
         eposta: eposta.trim(),
         bolum: bolum.trim(),
-        universite: universite.trim(),
+        universite: (resolvedUniv ?? universite).trim(),
         sifre,
       });
 
@@ -207,27 +222,6 @@ export function RegisterPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Öğrenci No</label>
-              <Input
-                value={ogrenciNo}
-                onChange={(e) => setOgrenciNo(e.target.value)}
-                placeholder="221101045"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Bölüm</label>
-              <Input
-                value={bolum}
-                onChange={(e) => setBolum(e.target.value)}
-                placeholder="Yönetim Bilişim Sistemleri"
-                required
-              />
-            </div>
-          </div>
-
           <div>
             <label className="mb-1 block text-xs font-medium">Üniversite Öğrenci E-postası</label>
             <Input
@@ -240,24 +234,58 @@ export function RegisterPage() {
             />
             <p className="mt-1 text-[11px] text-[var(--muted)]">
               Türkiye’deki tüm üniversitelerin <code>.edu.tr</code> uzantılı öğrenci e-postaları
-              geçerlidir. Kayıt sonrası doğrulama bağlantısı gönderilir.
+              geçerlidir. Üniversite bilgisi alan adından otomatik belirlenir.
             </p>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium">Üniversite</label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-xs font-medium">Üniversite</label>
+              {resolvedUniv && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
+                  <Lock className="h-3 w-3" />
+                  E-postadan otomatik belirlendi
+                </span>
+              )}
+            </div>
             <Input
-              list="universiteler"
-              value={universite}
-              onChange={(e) => setUniversite(e.target.value)}
-              placeholder="Üniversiteni seç veya yaz"
-              required
+              value={resolvedUniv ?? universite}
+              readOnly
+              disabled
+              placeholder="E-postanı yazınca otomatik belirlenir"
+              className="bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed"
             />
-            <datalist id="universiteler">
-              {UNIVERSITELER.map((u) => (
-                <option key={u} value={u} />
-              ))}
-            </datalist>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <label className="block text-xs font-medium">Öğrenci No</label>
+                {resolvedOgrNo && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--success)]">
+                    <Lock className="h-3 w-3" />
+                    E-postadan alındı
+                  </span>
+                )}
+              </div>
+              <Input
+                value={resolvedOgrNo ?? ogrenciNo}
+                onChange={(e) => setOgrenciNo(e.target.value)}
+                placeholder="221101045"
+                disabled={Boolean(resolvedOgrNo)}
+                className={resolvedOgrNo ? 'bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed' : ''}
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Bölüm</label>
+              <Input
+                value={bolum}
+                onChange={(e) => setBolum(e.target.value)}
+                placeholder="Yönetim Bilişim Sistemleri"
+                required
+              />
+            </div>
           </div>
 
           <div>

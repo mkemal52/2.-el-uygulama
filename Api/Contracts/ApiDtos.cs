@@ -1,12 +1,17 @@
 namespace MakuPazar.Api.Contracts;
 
 public sealed record KayitRequest(
-    string OgrenciNo,
+    string? OgrenciNo,
     string AdSoyad,
     string Eposta,
     string Sifre,
     string Bolum,
     string? Universite);
+
+public sealed record EpostaCozumleResponse(
+    bool GecerliEduTr,
+    string? Universite,
+    string? OgrenciNo);
 
 public sealed record KayitResponse(
     bool DogrulamaGerekli,

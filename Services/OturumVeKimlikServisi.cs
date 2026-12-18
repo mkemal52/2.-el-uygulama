@@ -53,17 +53,12 @@ public sealed class KullaniciServisi
 
     public async Task<IslemSonucu<Kullanici>> KayitOlAsync(KullaniciKayitIstegi istek, CancellationToken iptal = default)
     {
-        if (string.IsNullOrWhiteSpace(istek.OgrenciNo) || istek.OgrenciNo.Trim().Length < 4)
-            return IslemSonucu<Kullanici>.Hata("Öğrenci numarası zorunludur (en az 4 karakter).");
-
-        if (string.IsNullOrWhiteSpace(istek.AdSoyad) || istek.AdSoyad.Trim().Length < 2)
-            return IslemSonucu<Kullanici>.Hata("Ad soyad en az 2 karakter olmalıdır.");
-
         string temizEposta = istek.Eposta?.Trim().ToLowerInvariant() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(temizEposta) || !EpostaDeseni.IsMatch(temizEposta))
             return IslemSonucu<Kullanici>.Hata("Lütfen geçerli bir e-posta adresi giriniz.");
 
-        if (_politika.IzinVerilenEpostaAlanAdlari.Count > 0)
+        bool okulPolitikasiAktif = _politika.IzinVerilenEpostaAlanAdlari.Count > 0;
+        if (okulPolitikasiAktif)
         {
             int atIndex = temizEposta.IndexOf('@');
             string domain = atIndex >= 0 ? temizEposta[(atIndex + 1)..] : string.Empty;
@@ -86,10 +81,20 @@ public sealed class KullaniciServisi
             }
         }
 
+        string? epostaOgrNo = okulPolitikasiAktif ? UniversiteDizini.EpostadanOgrenciNoCikar(temizEposta) : null;
+        string nihaiOgrenciNo = epostaOgrNo ?? (istek.OgrenciNo?.Trim() ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(nihaiOgrenciNo) || nihaiOgrenciNo.Length < 4)
+            return IslemSonucu<Kullanici>.Hata("Öğrenci numarası zorunludur (en az 4 karakter).");
+
+        if (!UniversiteDizini.GecerliAdSoyadMi(istek.AdSoyad))
+            return IslemSonucu<Kullanici>.Hata("Lütfen geçerli bir ad ve soyad giriniz (yalnızca harf, en az iki kelime).");
+
         if (string.IsNullOrWhiteSpace(istek.Sifre) || istek.Sifre.Length < _politika.MinimumSifreUzunlugu)
             return IslemSonucu<Kullanici>.Hata($"Şifre en az {_politika.MinimumSifreUzunlugu} karakter olmalıdır.");
 
-        if (string.IsNullOrWhiteSpace(istek.Universite))
+        string? epostaUniv = okulPolitikasiAktif ? UniversiteDizini.EpostadanUniversiteBul(temizEposta) : null;
+        string nihaiUniversite = epostaUniv ?? (istek.Universite?.Trim() ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(nihaiUniversite))
             return IslemSonucu<Kullanici>.Hata("Üniversite bilgisi zorunludur.");
 
         if (string.IsNullOrWhiteSpace(istek.Bolum))
@@ -97,12 +102,12 @@ public sealed class KullaniciServisi
 
         var yeniKullanici = new Kullanici
         {
-            OgrenciNo = istek.OgrenciNo.Trim(),
-            DisSistemId = string.IsNullOrWhiteSpace(istek.DisSistemId) ? istek.OgrenciNo.Trim() : istek.DisSistemId.Trim(),
-            AdSoyad = istek.AdSoyad.Trim(),
+            OgrenciNo = nihaiOgrenciNo,
+            DisSistemId = string.IsNullOrWhiteSpace(istek.DisSistemId) ? nihaiOgrenciNo : istek.DisSistemId.Trim(),
+            AdSoyad = UniversiteDizini.AdSoyadNormalizeEt(istek.AdSoyad),
             Eposta = temizEposta,
             SifreHash = SifreHashleyici.HashOlustur(istek.Sifre),
-            Universite = istek.Universite.Trim(),
+            Universite = nihaiUniversite,
             Bolum = istek.Bolum.Trim(),
             Rol = KullaniciRolleri.Ogrenci,
             ProfilFotoYolu = istek.ProfilFotoYolu,

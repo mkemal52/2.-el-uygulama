@@ -16,6 +16,32 @@ public static class AuthEndpoints
     {
         var group = apiV1.MapGroup("/auth");
 
+        group.MapGet("/resolve-email", (
+            string? eposta,
+            AuthPolitikasi politika) =>
+        {
+            string temiz = eposta?.Trim().ToLowerInvariant() ?? string.Empty;
+            int atIndex = temiz.IndexOf('@');
+            string domain = atIndex > 0 && atIndex < temiz.Length - 1 ? temiz[(atIndex + 1)..] : string.Empty;
+
+            bool gecerliEduTr = !string.IsNullOrEmpty(domain) && (
+                politika.IzinVerilenEpostaAlanAdlari.Count == 0
+                    ? domain.EndsWith(".edu.tr", StringComparison.Ordinal) && domain.Length > ".edu.tr".Length
+                    : politika.IzinVerilenEpostaAlanAdlari.Any(alan =>
+                    {
+                        string kural = alan.Trim().ToLowerInvariant();
+                        if (string.IsNullOrEmpty(kural)) return false;
+                        return kural.StartsWith('.')
+                            ? domain.EndsWith(kural, StringComparison.Ordinal) && domain.Length > kural.Length
+                            : string.Equals(domain, kural.TrimStart('@'), StringComparison.Ordinal);
+                    }));
+
+            return Results.Ok(new EpostaCozumleResponse(
+                GecerliEduTr: gecerliEduTr,
+                Universite: gecerliEduTr ? UniversiteDizini.EpostadanUniversiteBul(temiz) : null,
+                OgrenciNo: gecerliEduTr ? UniversiteDizini.EpostadanOgrenciNoCikar(temiz) : null));
+        });
+
         group.MapPost("/register", async (
             KayitRequest request,
             KullaniciServisi kullaniciServisi,
@@ -30,7 +56,7 @@ public static class AuthEndpoints
         {
             var sonuc = await kullaniciServisi.KayitOlAsync(new KullaniciKayitIstegi
             {
-                OgrenciNo = request.OgrenciNo,
+                OgrenciNo = request.OgrenciNo?.Trim() ?? string.Empty,
                 AdSoyad = request.AdSoyad,
                 Eposta = request.Eposta,
                 Sifre = request.Sifre,

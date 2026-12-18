@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, Star, Upload, User } from 'lucide-react';
+import { Award, CheckCircle2, Lock, Star, Upload, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
@@ -94,7 +94,10 @@ export function ProfilePage() {
       });
       await refreshUser();
       await queryClient.invalidateQueries({ queryKey: ['profile'] });
-      setFeedback({ type: 'ok', text: 'Profil bilgilerin başarıyla güncellendi.' });
+      setFeedback({
+        type: 'ok',
+        text: isAdmin ? 'Profil bilgilerin başarıyla güncellendi.' : 'Profil fotoğrafın güncellendi.',
+      });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -107,6 +110,7 @@ export function ProfilePage() {
 
   if (!user) return null;
 
+  const isAdmin = user.rol === 'Yonetici';
   const summary = summaryQuery.data;
 
   return (
@@ -127,7 +131,10 @@ export function ProfilePage() {
                 <h1 className="text-xl font-bold">{user.adSoyad}</h1>
                 <Badge variant="primary">{user.rol === 'Yonetici' ? 'Yönetici' : 'Öğrenci'}</Badge>
               </div>
-              <p className="text-sm text-[var(--muted)]">{user.bolum}</p>
+              <p className="text-sm text-[var(--muted)]">
+                {user.universite ? `${user.universite} • ` : ''}
+                {user.bolum}
+              </p>
               <p className="text-xs text-[var(--muted)]">
                 {user.eposta} • Kayıt: {formatTurkishDate(user.kayitTarihi)}
               </p>
@@ -163,7 +170,7 @@ export function ProfilePage() {
       <Card className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold">Profil Bilgilerini Düzenle</h2>
+            <h2 className="text-base font-bold">Profil ve Okul Bilgileri</h2>
             <p className="text-xs text-[var(--muted)]">
               Öğrenci numaran diğer öğrencilere gösterilmez, yalnızca senin hesabında görünür.
             </p>
@@ -181,22 +188,64 @@ export function ProfilePage() {
           </label>
         </div>
 
+        {!isAdmin && (
+          <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2.5 text-xs text-[var(--muted)]">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
+            <span>
+              Sahte hesapları önlemek için ad soyad ve okul bilgileri kayıt sonrası kilitlidir;
+              değişiklik gerekiyorsa yöneticiyle iletişime geçebilirsin. Yalnızca profil fotoğrafını
+              güncelleyebilirsin.
+            </span>
+          </div>
+        )}
+
         <form onSubmit={handleSaveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium">Ad Soyad</label>
-            <Input value={adSoyad} onChange={(e) => setAdSoyad(e.target.value)} required />
+            <label className="mb-1 flex items-center gap-1 text-xs font-medium">
+              Ad Soyad {!isAdmin && <Lock className="h-3 w-3 text-[var(--muted)]" />}
+            </label>
+            <Input
+              value={adSoyad}
+              onChange={(e) => setAdSoyad(e.target.value)}
+              disabled={!isAdmin}
+              className={!isAdmin ? 'bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed' : ''}
+              required
+            />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium">Öğrenci No</label>
-            <Input value={ogrenciNo} onChange={(e) => setOgrenciNo(e.target.value)} />
+            <label className="mb-1 flex items-center gap-1 text-xs font-medium">
+              Öğrenci No {!isAdmin && <Lock className="h-3 w-3 text-[var(--muted)]" />}
+            </label>
+            <Input
+              value={ogrenciNo}
+              onChange={(e) => setOgrenciNo(e.target.value)}
+              disabled={!isAdmin}
+              className={!isAdmin ? 'bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed' : ''}
+            />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium">Bölüm</label>
-            <Input value={bolum} onChange={(e) => setBolum(e.target.value)} required />
+            <label className="mb-1 flex items-center gap-1 text-xs font-medium">
+              Bölüm {!isAdmin && <Lock className="h-3 w-3 text-[var(--muted)]" />}
+            </label>
+            <Input
+              value={bolum}
+              onChange={(e) => setBolum(e.target.value)}
+              disabled={!isAdmin}
+              className={!isAdmin ? 'bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed' : ''}
+              required
+            />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium">Üniversite</label>
-            <Input value={universite} onChange={(e) => setUniversite(e.target.value)} required />
+            <label className="mb-1 flex items-center gap-1 text-xs font-medium">
+              Üniversite {!isAdmin && <Lock className="h-3 w-3 text-[var(--muted)]" />}
+            </label>
+            <Input
+              value={universite}
+              onChange={(e) => setUniversite(e.target.value)}
+              disabled={!isAdmin}
+              className={!isAdmin ? 'bg-[var(--surface-alt)] text-[var(--muted)] cursor-not-allowed' : ''}
+              required
+            />
           </div>
 
           {feedback && (
@@ -213,8 +262,15 @@ export function ProfilePage() {
           )}
 
           <div className="sm:col-span-2 flex justify-end">
-            <Button type="submit" disabled={saving || uploading}>
-              {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+            <Button
+              type="submit"
+              disabled={saving || uploading || (!isAdmin && profilFotoUrl === user.profilFotoUrl)}
+            >
+              {saving
+                ? 'Kaydediliyor...'
+                : isAdmin
+                  ? 'Değişiklikleri Kaydet'
+                  : 'Fotoğrafı Kaydet'}
             </Button>
           </div>
         </form>

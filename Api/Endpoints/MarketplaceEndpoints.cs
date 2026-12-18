@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using MakuPazar.Api.Contracts;
 using MakuPazar.Api.Services;
+using MakuPazar.Core.DataAccess;
 using MakuPazar.Core.Models;
 using MakuPazar.Core.Services;
 
@@ -16,6 +17,7 @@ public static class MarketplaceEndpoints
         profile.MapPut("/", async (
             ProfilGuncelleRequest req,
             ClaimsPrincipal user,
+            KullaniciDeposu kullaniciDeposu,
             KullaniciServisi kullaniciServisi,
             IGorselDeposu gorselDeposu,
             WebGorselServisi webGorselServisi,
@@ -29,10 +31,13 @@ public static class MarketplaceEndpoints
                 ? null
                 : gorselDeposu.Kaydet(req.ProfilFotoUrl);
 
-            var sonuc = await kullaniciServisi.ProfilGuncelleAsync(
-                kullaniciId.Value,
-                user.GetRol(),
-                new ProfilGuncellemeIstegi
+            string rol = user.GetRol();
+            bool yoneticiMi = string.Equals(rol, KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase);
+
+            ProfilGuncellemeIstegi istek;
+            if (yoneticiMi)
+            {
+                istek = new ProfilGuncellemeIstegi
                 {
                     KullaniciId = kullaniciId.Value,
                     AdSoyad = req.AdSoyad,
@@ -40,7 +45,30 @@ public static class MarketplaceEndpoints
                     Universite = req.Universite,
                     Bolum = req.Bolum,
                     ProfilFotoYolu = temizFoto
-                },
+                };
+            }
+            else
+            {
+                var mevcut = await kullaniciDeposu.ProfilGetirAsync(kullaniciId.Value, iptal);
+                if (mevcut is null)
+                    return Results.Unauthorized();
+
+                // Seviye 1 koruma: Öğrenciler kayıt sonrası kimlik ve okul bilgilerini değiştiremez, yalnızca fotoğraf güncelleyebilir.
+                istek = new ProfilGuncellemeIstegi
+                {
+                    KullaniciId = kullaniciId.Value,
+                    AdSoyad = mevcut.AdSoyad,
+                    OgrenciNo = mevcut.OgrenciNo,
+                    Universite = mevcut.Universite,
+                    Bolum = mevcut.Bolum,
+                    ProfilFotoYolu = temizFoto
+                };
+            }
+
+            var sonuc = await kullaniciServisi.ProfilGuncelleAsync(
+                kullaniciId.Value,
+                rol,
+                istek,
                 iptal);
 
             if (!sonuc.Basarili || sonuc.Veri is null)

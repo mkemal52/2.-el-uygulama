@@ -82,6 +82,12 @@ export interface KayitResponse {
   devDogrulamaUrl: string | null;
 }
 
+export interface EpostaCozumleResponse {
+  gecerliEduTr: boolean;
+  universite: string | null;
+  ogrenciNo: string | null;
+}
+
 export interface GirisPayload {
   epostaVeyaOgrenciNo: string;
   sifre: string;
@@ -346,6 +352,10 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  resolveEmail: (eposta: string) =>
+    apiFetch<EpostaCozumleResponse>(
+      `/api/v1/auth/resolve-email?eposta=${encodeURIComponent(eposta)}`
+    ),
   verifyEmail: (token: string) =>
     apiFetch<{ mesaj: string }>('/api/v1/auth/verify-email', {
       method: 'POST',

@@ -123,4 +123,51 @@ public sealed class GuvenlikVeMigrasyonTestleri
         Assert.False(basarili);
         Assert.False(string.IsNullOrWhiteSpace(mesaj));
     }
+
+    [Theory]
+    [InlineData("2412503022@ogr.mehmetakif.edu.tr", "Mehmet Akif Ersoy")]
+    [InlineData("tavli26@itu.edu.tr", "İstanbul Teknik")]
+    [InlineData("ali@metu.edu.tr", "Orta Doğu Teknik")]
+    public void UniversiteDizini_BilinenAlanAdlariniCozumlemeli(string eposta, string beklenenParca)
+    {
+        string? univ = UniversiteDizini.EpostadanUniversiteBul(eposta);
+
+        Assert.NotNull(univ);
+        Assert.Contains(beklenenParca, univ!);
+    }
+
+    [Fact]
+    public void UniversiteDizini_BilinmeyenEduTrFallbackVeEduDisiNullDonmeli()
+    {
+        string? bilinmeyenEdu = UniversiteDizini.EpostadanUniversiteBul("user@bilinmeyenokul.edu.tr");
+        string? gmail = UniversiteDizini.EpostadanUniversiteBul("user@gmail.com");
+
+        Assert.NotNull(bilinmeyenEdu);
+        Assert.EndsWith("Üniversitesi", bilinmeyenEdu!);
+        Assert.Null(gmail);
+    }
+
+    [Theory]
+    [InlineData("2412503022@ogr.mehmetakif.edu.tr", "2412503022")]
+    [InlineData("tavli26@itu.edu.tr", null)]
+    [InlineData("123@itu.edu.tr", null)]
+    public void UniversiteDizini_SayisalEpostaOgrenciNoCikarimi(string eposta, string? beklenenOgrNo)
+    {
+        Assert.Equal(beklenenOgrNo, UniversiteDizini.EpostadanOgrenciNoCikar(eposta));
+    }
+
+    [Theory]
+    [InlineData("Ahmet Yılmaz", true)]
+    [InlineData("Şeyma Çağrı Öztürk", true)]
+    [InlineData("Mustafa Kemal Bayramoğlu", true)]
+    [InlineData("test123", false)]
+    [InlineData("asdfg", false)]
+    [InlineData("A B", false)]
+    [InlineData("aaaa bbbb", false)]
+    [InlineData("Ahmet_Yılmaz", false)]
+    [InlineData("", false)]
+    public void UniversiteDizini_AdSoyadGecerlilikKontrolu(string adSoyad, bool beklenen)
+    {
+        Assert.Equal(beklenen, UniversiteDizini.GecerliAdSoyadMi(adSoyad));
+    }
 }
