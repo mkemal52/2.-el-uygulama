@@ -12,7 +12,7 @@ export function FavoritesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6 px-2.5 py-3 sm:px-6 sm:py-6">
       <div>
         <h1 className="text-2xl font-bold">Favorilerim</h1>
         <p className="text-sm text-[var(--muted)]">
@@ -21,17 +21,17 @@ export function FavoritesPage() {
       </div>
 
       {favQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <Card key={idx} className="p-4 space-y-3">
-              <Skeleton className="aspect-[4/3] w-full" />
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-5 w-1/2" />
+            <Card key={idx} className="p-2.5 sm:p-4 space-y-2 sm:space-y-3">
+              <Skeleton className="aspect-square sm:aspect-[4/3] w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
             </Card>
           ))}
         </div>
       ) : favQuery.data && favQuery.data.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {favQuery.data.map((ilan) => (
             <ListingCard key={ilan.ilanId} ilan={ilan} />
           ))}

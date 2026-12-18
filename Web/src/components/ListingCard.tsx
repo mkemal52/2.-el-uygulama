@@ -32,8 +32,8 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
 
   return (
     <Link to={`/ilan/${ilan.ilanId}`} className="group block h-full">
-      <Card className="flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)]/50 hover:shadow-md">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-alt)]">
+      <Card className="flex h-full flex-col overflow-hidden transition-all duration-200 active:scale-[0.985] hover:-translate-y-0.5 hover:border-[var(--primary)]/50 hover:shadow-md">
+        <div className="relative aspect-square sm:aspect-[4/3] w-full overflow-hidden bg-[var(--surface-alt)]">
           {ilan.kapakFotoUrl ? (
             <img
               src={ilan.kapakFotoUrl}
@@ -42,73 +42,87 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[var(--muted)]">
-              <ImageOff className="h-8 w-8 opacity-60" />
-              <span className="text-xs">Görsel yok</span>
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[var(--muted)]">
+              <ImageOff className="h-6 w-6 sm:h-8 sm:w-8 opacity-60" />
+              <span className="text-[10px] sm:text-xs">Görsel yok</span>
             </div>
           )}
 
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {/* Üst-sol: Tür rozeti (Satış / İhtiyaç) */}
+          <div className="absolute left-1.5 top-1.5 sm:left-2.5 sm:top-2.5">
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold backdrop-blur-sm shadow-sm ${
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] sm:px-2.5 sm:text-xs font-semibold backdrop-blur-sm shadow-sm ${
                 ilan.ilanTuru === 'SATIS'
                   ? 'bg-white/90 text-[var(--primary)] border-white/80'
-                  : 'bg-amber-900/80 text-amber-100 border-amber-200/25'
+                  : 'bg-amber-900/85 text-amber-100 border-amber-200/25'
               }`}
             >
               {ilan.ilanTuru === 'SATIS' ? 'Satış' : 'İhtiyaç'}
             </span>
-            {ilan.urunDurumu && (
-              <span className="inline-flex items-center rounded-full border border-white/20 bg-slate-900/75 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
-                {urunDurumuLabel(ilan.urunDurumu)}
-              </span>
-            )}
           </div>
 
+          {/* Alt-sol: Ürün durumu rozeti */}
+          {ilan.urunDurumu && (
+            <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center rounded-md border border-white/15 bg-slate-900/70 px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px] font-medium text-white backdrop-blur-sm">
+              {urunDurumuLabel(ilan.urunDurumu)}
+            </span>
+          )}
+
+          {/* Üst-sağ: Başparmak dostu favori butonu */}
           <button
             type="button"
             onClick={handleFavoriteClick}
             aria-label={ilan.favorideMi ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-900/55 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-slate-900/80 cursor-pointer"
+            className="absolute right-1.5 top-1.5 sm:right-2.5 sm:top-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/25 bg-slate-900/55 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-slate-900/80 cursor-pointer"
           >
             <Heart
-              className={`h-4 w-4 ${
+              className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
                 ilan.favorideMi ? 'fill-[var(--danger)] text-[var(--danger)]' : ''
               }`}
             />
           </button>
         </div>
 
-        <div className="flex flex-1 flex-col p-4">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="shrink-0 font-medium text-[var(--primary)]">
-              {ilan.kategoriAdi}
+        {/* İçerik (Dolap / Letgo / Vinted hiyerarşisi: Fiyat -> Başlık -> Kategori/Okul) */}
+        <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-sm sm:text-lg font-extrabold tracking-tight text-[var(--text)] leading-tight">
+              {formatTRY(tutar)}
             </span>
-            {ilan.saticiUniversite && (
-              <span className="truncate text-[11px] text-[var(--muted)]">
-                {ilan.saticiUniversite}
+            {ilan.ilanTuru === 'IHTIYAC' && (
+              <span className="shrink-0 text-[10px] font-medium text-[var(--muted)]">
+                Maks.
               </span>
             )}
           </div>
-          <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--text)]">
+
+          <h3 className="mt-1 line-clamp-2 text-xs sm:text-sm font-medium sm:font-semibold leading-snug text-[var(--text)]/95">
             {ilan.baslik}
           </h3>
 
-          <div className="mt-auto pt-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-lg font-bold tracking-tight text-[var(--text)]">
-                {formatTRY(tutar)}
+          <div className="mt-auto pt-2">
+            <div className="flex items-center justify-between gap-1.5 border-t border-[var(--border)] pt-1.5 sm:pt-2 text-[10px] sm:text-xs text-[var(--muted)]">
+              <span className="truncate font-medium text-[var(--primary)]">
+                {ilan.kategoriAdi}
               </span>
-              {ilan.ilanTuru === 'IHTIYAC' && (
-                <span className="text-[11px] text-[var(--muted)]">Maks. Bütçe</span>
+              {ilan.saticiUniversite ? (
+                <span className="hidden sm:inline truncate max-w-[125px]" title={ilan.saticiUniversite}>
+                  {ilan.saticiUniversite}
+                </span>
+              ) : (
+                <span className="hidden sm:inline truncate max-w-[110px]">
+                  {ilan.saticiBolum}
+                </span>
               )}
             </div>
-
-            <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs text-[var(--muted)]">
-              <span className="truncate font-medium text-[var(--text)]/80">
+            <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-[var(--muted)] sm:hidden">
+              <span className="truncate">{ilan.saticiBolum || ilan.saticiAdSoyad}</span>
+            </div>
+            <div className="mt-1 hidden sm:flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+              <span className="truncate font-medium text-[var(--text)]/75">
                 {ilan.saticiAdSoyad}
               </span>
-              <span className="ml-2 max-w-[130px] truncate">{ilan.saticiBolum}</span>
+              <span className="truncate max-w-[115px]">{ilan.saticiBolum}</span>
             </div>
           </div>
         </div>

@@ -408,12 +408,12 @@ export function ProfilePage() {
 
         {tab === 'aktif' && (
           activeListingsQuery.isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-64" />
-              <Skeleton className="h-64" />
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+              <Skeleton className="h-56 sm:h-64" />
+              <Skeleton className="h-56 sm:h-64" />
             </div>
           ) : activeListingsQuery.data && activeListingsQuery.data.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
               {activeListingsQuery.data.map((ilan) => (
                 <ListingCard key={ilan.ilanId} ilan={ilan} />
               ))}
@@ -429,7 +429,7 @@ export function ProfilePage() {
           pastListingsQuery.isLoading ? (
             <Skeleton className="h-48" />
           ) : pastListingsQuery.data && pastListingsQuery.data.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
               {pastListingsQuery.data.map((ilan) => (
                 <ListingCard key={ilan.ilanId} ilan={ilan} />
               ))}

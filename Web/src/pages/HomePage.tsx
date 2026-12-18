@@ -8,6 +8,7 @@ import {
   PlusCircle,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -34,6 +35,7 @@ export function HomePage() {
   const [universite, setUniversite] = useState<string>('');
   const [siralama, setSiralama] = useState<string>('EnYeni');
   const [sayfa, setSayfa] = useState<number>(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -92,16 +94,15 @@ export function HomePage() {
     setSayfa(1);
   };
 
-  const hasActiveFilters = Boolean(
-    appliedSearch ||
-      kategoriId ||
-      tur ||
-      durum ||
-      minFiyat ||
-      maxFiyat ||
-      universite ||
-      siralama !== 'EnYeni'
-  );
+  const activeFilterCount =
+    (tur ? 1 : 0) +
+    (durum ? 1 : 0) +
+    (minFiyat ? 1 : 0) +
+    (maxFiyat ? 1 : 0) +
+    (universite ? 1 : 0) +
+    (siralama !== 'EnYeni' ? 1 : 0);
+
+  const hasActiveFilters = Boolean(appliedSearch || kategoriId || activeFilterCount > 0);
 
   const myUniv =
     user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
@@ -110,14 +111,14 @@ export function HomePage() {
   const data = listingsQuery.data;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-3 sm:space-y-5 px-2.5 py-3 sm:px-6 sm:py-6">
       <section
         style={{
           background: 'var(--hero-bg)',
           borderColor: 'var(--hero-border)',
           color: 'var(--hero-text)',
         }}
-        className="relative overflow-hidden rounded-3xl border p-6 sm:p-8 shadow-sm"
+        className="relative overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-8 shadow-sm"
       >
         {/* Yumuşak dekoratif ışık halkaları */}
         <div
@@ -129,23 +130,24 @@ export function HomePage() {
           className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-white/20 blur-2xl"
         />
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="max-w-2xl space-y-2">
+        <div className="relative z-10 flex flex-row items-center justify-between gap-3">
+          <div className="max-w-2xl space-y-1 sm:space-y-2 min-w-0">
             <span
               style={{
                 background: 'var(--hero-badge-bg)',
                 color: 'var(--hero-badge-text)',
                 borderColor: 'var(--hero-badge-border)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-sm"
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-medium backdrop-blur-sm"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Tüm Üniversiteler • Öğrenci Pazaryeri
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400" />
+              Tüm Üniversiteler
             </span>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Kampüs içinde güvenle al, sat veya ihtiyacını paylaş
+            <h1 className="text-sm font-bold leading-snug tracking-tight sm:text-3xl">
+              Kampüs içinde güvenle al, sat
+              <span className="hidden sm:inline"> veya ihtiyacını paylaş</span>
             </h1>
-            <p style={{ color: 'var(--hero-muted)' }} className="text-sm">
+            <p style={{ color: 'var(--hero-muted)' }} className="hidden sm:block text-sm">
               Ders kitapları, elektronik, yurt eşyaları ve daha fazlası doğrudan öğrenciler arasında.
             </p>
           </div>
@@ -155,10 +157,10 @@ export function HomePage() {
               background: 'var(--primary-gradient)',
               boxShadow: 'var(--primary-shadow)',
             }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition-all hover:opacity-95 w-full sm:w-auto"
+            className="inline-flex h-9 sm:h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-6 text-xs sm:text-sm font-semibold text-white transition-all hover:opacity-95"
           >
-            <PlusCircle className="h-5 w-5" />
-            Hemen İlan Ver
+            <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>İlan Ver</span>
           </Link>
         </div>
       </section>
@@ -220,108 +222,144 @@ export function HomePage() {
         })}
       </div>
 
-      <div className="relative z-20">
-        <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--muted)]" />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Başlık, açıklama veya kategori ara..."
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-10 shadow-xs"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <Select
-              aria-label="İlan Türü"
-              value={tur}
-              onChange={(e) => {
-                setTur(e.target.value);
-                setSayfa(1);
-              }}
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-            >
-              <option value="">Tümü (Satış & İhtiyaç)</option>
-              <option value="SATIS">Satış İlanları</option>
-              <option value="IHTIYAC">İhtiyaç İlanları</option>
-            </Select>
-          </div>
-
-          <div className="md:col-span-2">
-            <Select
-              aria-label="Ürün Durumu"
-              value={durum}
-              onChange={(e) => {
-                setDurum(e.target.value);
-                setSayfa(1);
-              }}
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-            >
-              <option value="">Tüm Durumlar</option>
-              <option value="Sifir">Sıfır</option>
-              <option value="YeniGibi">Yeni Gibi</option>
-              <option value="Iyi">İyi</option>
-              <option value="Orta">Orta</option>
-            </Select>
-          </div>
-
-          <div className="flex gap-2 md:col-span-2">
-            <Input
-              type="number"
-              min={0}
-              placeholder="Min ₺"
-              value={minFiyat}
-              onChange={(e) => {
-                setMinFiyat(e.target.value);
-                setSayfa(1);
-              }}
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Max ₺"
-              value={maxFiyat}
-              onChange={(e) => {
-                setMaxFiyat(e.target.value);
-                setSayfa(1);
-              }}
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-            />
-          </div>
-
-          <div className="flex gap-2 md:col-span-2">
-            <Select
-              aria-label="Sıralama"
-              value={siralama}
-              onChange={(e) => {
-                setSiralama(e.target.value);
-                setSayfa(1);
-              }}
-              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-            >
-              <option value="EnYeni">En Yeni</option>
-              <option value="EnEski">En Eski</option>
-              <option value="EnUcuz">En Ucuz</option>
-              <option value="EnPahali">En Pahalı</option>
-              <option value="EnCokGoruntulenen">En Çok Görüntülenen</option>
-            </Select>
+      <div className="relative z-20 space-y-2.5">
+        <form onSubmit={handleSearchSubmit} className="space-y-2.5">
+          {/* Arama Satırı + Mobilde Filtre Aç/Kapat Düğmesi */}
+          <div className="flex items-center gap-2 md:hidden">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--muted)]" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Ne arıyorsun?"
+                className="h-9 rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-9 text-xs shadow-xs"
+              />
+            </div>
             <button
-              type="submit"
-              style={{
-                background: 'var(--primary-gradient)',
-                boxShadow: 'var(--primary-shadow)',
-              }}
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition-all hover:opacity-95 cursor-pointer"
+              type="button"
+              onClick={() => setMobileFiltersOpen((o) => !o)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                mobileFiltersOpen || activeFilterCount > 0
+                  ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                  : 'border-[var(--pill-border)] bg-[var(--pill-bg)] text-[var(--pill-text)]'
+              }`}
             >
-              Ara
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filtrele
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[10px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
+          </div>
+
+          <div
+            className={`${
+              mobileFiltersOpen ? 'grid' : 'hidden'
+            } grid-cols-2 gap-2 md:grid md:grid-cols-12 md:gap-2.5`}
+          >
+            <div className="relative hidden md:block md:col-span-4">
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--muted)]" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Başlık, açıklama veya kategori ara..."
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-10 shadow-xs"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <Select
+                aria-label="İlan Türü"
+                value={tur}
+                onChange={(e) => {
+                  setTur(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              >
+                <option value="">Tümü (Satış & İhtiyaç)</option>
+                <option value="SATIS">Satış İlanları</option>
+                <option value="IHTIYAC">İhtiyaç İlanları</option>
+              </Select>
+            </div>
+
+            <div className="md:col-span-2">
+              <Select
+                aria-label="Ürün Durumu"
+                value={durum}
+                onChange={(e) => {
+                  setDurum(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              >
+                <option value="">Tüm Durumlar</option>
+                <option value="Sifir">Sıfır</option>
+                <option value="YeniGibi">Yeni Gibi</option>
+                <option value="Iyi">İyi</option>
+                <option value="Orta">Orta</option>
+              </Select>
+            </div>
+
+            <div className="col-span-2 flex gap-2 md:col-span-2">
+              <Input
+                type="number"
+                min={0}
+                placeholder="Min ₺"
+                value={minFiyat}
+                onChange={(e) => {
+                  setMinFiyat(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              />
+              <Input
+                type="number"
+                min={0}
+                placeholder="Max ₺"
+                value={maxFiyat}
+                onChange={(e) => {
+                  setMaxFiyat(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              />
+            </div>
+
+            <div className="col-span-2 flex gap-2 md:col-span-2">
+              <Select
+                aria-label="Sıralama"
+                value={siralama}
+                onChange={(e) => {
+                  setSiralama(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              >
+                <option value="EnYeni">En Yeni</option>
+                <option value="EnEski">En Eski</option>
+                <option value="EnUcuz">En Ucuz</option>
+                <option value="EnPahali">En Pahalı</option>
+                <option value="EnCokGoruntulenen">En Çok Görüntülenen</option>
+              </Select>
+              <button
+                type="submit"
+                style={{
+                  background: 'var(--primary-gradient)',
+                  boxShadow: 'var(--primary-shadow)',
+                }}
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition-all hover:opacity-95 cursor-pointer"
+              >
+                Ara
+              </button>
+            </div>
           </div>
         </form>
 
         {(universityOptions.length > 0 || myUniv) && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+          <div className={`${mobileFiltersOpen ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-2.5`}>
             <div className="w-full sm:w-72">
               <Select
                 aria-label="Üniversite"
@@ -371,8 +409,39 @@ export function HomePage() {
           </div>
         )}
 
+        {/* Mobilde hızlı "Üniversitem" düğmesi */}
+        {myUniv && !mobileFiltersOpen && (
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setUniversite(onlyMyUniv ? '' : myUniv);
+                setSayfa(1);
+              }}
+              style={
+                onlyMyUniv
+                  ? {
+                      background: 'var(--primary-gradient)',
+                      color: '#ffffff',
+                      borderColor: 'transparent',
+                      boxShadow: 'var(--primary-shadow)',
+                    }
+                  : {
+                      background: 'var(--pill-bg)',
+                      borderColor: 'var(--pill-border)',
+                      color: 'var(--pill-text)',
+                    }
+              }
+              className="inline-flex h-7 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-all cursor-pointer"
+            >
+              <GraduationCap className="h-3 w-3" />
+              {onlyMyUniv ? 'Üniversitem (Aktif)' : 'Sadece Üniversitem'}
+            </button>
+          </div>
+        )}
+
         {hasActiveFilters && (
-          <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-[var(--muted)]">
+          <div className="flex items-center justify-between px-1 text-xs text-[var(--muted)]">
             <span>
               {data ? `${data.toplamKayit} ilan listeleniyor` : 'Filtre uygulanıyor...'}
             </span>
@@ -389,13 +458,13 @@ export function HomePage() {
       </div>
 
       {listingsQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, idx) => (
-            <Card key={idx} className="overflow-hidden p-4 space-y-3">
-              <Skeleton className="aspect-[4/3] w-full" />
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="h-5 w-4/5" />
-              <Skeleton className="h-6 w-1/2" />
+            <Card key={idx} className="overflow-hidden p-2.5 sm:p-4 space-y-2 sm:space-y-3">
+              <Skeleton className="aspect-square sm:aspect-[4/3] w-full" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="h-3 w-2/3" />
             </Card>
           ))}
         </div>
@@ -410,7 +479,7 @@ export function HomePage() {
         </Card>
       ) : data && data.ogeler.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {data.ogeler.map((ilan) => (
               <ListingCard key={ilan.ilanId} ilan={ilan} />
             ))}

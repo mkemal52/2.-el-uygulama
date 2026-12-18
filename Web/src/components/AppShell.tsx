@@ -599,11 +599,87 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pb-16 lg:pb-0">{children}</main>
 
-        <footer className="border-t border-[var(--border)] bg-[var(--surface)]/70 py-4 text-center text-xs text-[var(--muted)]">
+        <footer className="hidden lg:block border-t border-[var(--border)] bg-[var(--surface)]/70 py-4 text-center text-xs text-[var(--muted)]">
           Öğrencidenn — Tüm Üniversiteler Öğrenci İkinci El Pazaryeri
         </footer>
+
+        {/* Mobil Alt Gezinme Çubuğu (Dolap / Letgo tarzı) */}
+        <nav
+          aria-label="Mobil Gezinme"
+          className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-[var(--border)] bg-[var(--surface)]/95 px-2 backdrop-blur-md lg:hidden"
+        >
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted)]'
+              }`
+            }
+          >
+            <Home className="h-5 w-5" />
+            <span>Vitrin</span>
+          </NavLink>
+
+          <NavLink
+            to="/favoriler"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted)]'
+              }`
+            }
+          >
+            <Heart className="h-5 w-5" />
+            <span>Favori</span>
+          </NavLink>
+
+          <NavLink
+            to="/ilan-ver"
+            className="flex flex-col items-center justify-center -mt-4 gap-0.5 text-[10px] font-semibold text-[var(--primary)]"
+          >
+            <span
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: 'var(--primary-shadow)',
+              }}
+            >
+              <PlusCircle className="h-5 w-5" />
+            </span>
+            <span>İlan Ver</span>
+          </NavLink>
+
+          <NavLink
+            to="/mesajlar"
+            className={({ isActive }) =>
+              `relative flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted)]'
+              }`
+            }
+          >
+            <MessageSquare className="h-5 w-5" />
+            <span>Mesaj</span>
+            {unreadMessages > 0 && (
+              <span className="absolute right-1.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[9px] font-bold text-white">
+                {unreadMessages > 9 ? '9+' : unreadMessages}
+              </span>
+            )}
+          </NavLink>
+
+          <NavLink
+            to={user ? '/profil' : '/giris'}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted)]'
+              }`
+            }
+          >
+            <User className="h-5 w-5" />
+            <span>{user ? 'Profil' : 'Giriş'}</span>
+          </NavLink>
+        </nav>
       </div>
     </div>
   );

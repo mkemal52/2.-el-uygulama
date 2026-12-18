@@ -143,7 +143,7 @@ export function SellerProfilePage() {
 
       {tab === 'ilanlar' ? (
         listingsQuery.data && listingsQuery.data.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {listingsQuery.data.map((ilan) => (
               <ListingCard key={ilan.ilanId} ilan={ilan} />
             ))}
