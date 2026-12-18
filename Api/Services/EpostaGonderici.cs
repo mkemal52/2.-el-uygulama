@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Text;
 
 namespace MakuPazar.Api.Services;
 
@@ -48,22 +49,27 @@ public sealed class SmtpEpostaGonderici : IEpostaGonderici
     {
         using var mesaj = new MailMessage
         {
-            From = new MailAddress(_ayarlar.GonderenEposta, _ayarlar.GonderenAd),
+            From = new MailAddress(_ayarlar.GonderenEposta, _ayarlar.GonderenAd, Encoding.UTF8),
             Subject = konu,
+            SubjectEncoding = Encoding.UTF8,
             Body = htmlIcerik,
+            BodyEncoding = Encoding.UTF8,
             IsBodyHtml = true
         };
         mesaj.To.Add(aliciEposta);
-        mesaj.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(duzMetin, null, "text/plain"));
+        mesaj.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(duzMetin, Encoding.UTF8, "text/plain"));
 
         using var istemci = new SmtpClient(_ayarlar.SmtpHost, _ayarlar.SmtpPort)
         {
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            UseDefaultCredentials = false,
             EnableSsl = _ayarlar.SslKullan
         };
 
         if (!string.IsNullOrWhiteSpace(_ayarlar.KullaniciAdi))
         {
-            istemci.Credentials = new NetworkCredential(_ayarlar.KullaniciAdi, _ayarlar.Sifre);
+            string temizSifre = string.Concat((_ayarlar.Sifre ?? string.Empty).Where(c => !char.IsWhiteSpace(c)));
+            istemci.Credentials = new NetworkCredential(_ayarlar.KullaniciAdi.Trim(), temizSifre);
         }
 
         await istemci.SendMailAsync(mesaj, iptal);
