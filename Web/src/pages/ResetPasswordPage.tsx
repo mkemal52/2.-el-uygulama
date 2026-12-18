@@ -27,8 +27,11 @@ export function ResetPasswordPage() {
       } catch {
         // Oturum zaten kapalıysa sessizce devam et.
       }
+      await queryClient.cancelQueries({ queryKey: ['auth', 'me'] });
       queryClient.setQueryData(['auth', 'me'], null);
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'categories' });
+      queryClient.removeQueries({
+        predicate: (q) => q.queryKey[0] !== 'categories' && q.queryKey[0] !== 'auth',
+      });
     })();
   }, [token, queryClient]);
 

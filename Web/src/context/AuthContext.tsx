@@ -22,7 +22,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: async () => {
       try {
@@ -37,15 +37,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (payload: GirisPayload) => {
     const me = await authApi.login(payload);
+    await queryClient.cancelQueries({ queryKey: ['auth', 'me'] });
     queryClient.setQueryData(['auth', 'me'], me);
     await queryClient.invalidateQueries({ queryKey: ['listings'] });
     await queryClient.invalidateQueries({ queryKey: ['favorites'] });
+    await queryClient.invalidateQueries({ queryKey: ['notifications'] });
     return me;
   };
 
   const register = async (payload: KayitPayload) => {
     const res = await authApi.register(payload);
     if (!res.dogrulamaGerekli && res.kullanici) {
+      await queryClient.cancelQueries({ queryKey: ['auth', 'me'] });
       queryClient.setQueryData(['auth', 'me'], res.kullanici);
       await queryClient.invalidateQueries({ queryKey: ['listings'] });
     }
@@ -54,13 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await authApi.logout();
+    await queryClient.cancelQueries({ queryKey: ['auth', 'me'] });
     queryClient.setQueryData(['auth', 'me'], null);
+    queryClient.removeQueries({
+      predicate: (q) => q.queryKey[0] !== 'auth' && q.queryKey[0] !== 'categories',
+    });
     await queryClient.invalidateQueries({ queryKey: ['listings'] });
-    await queryClient.invalidateQueries({ queryKey: ['favorites'] });
   };
 
   const refreshUser = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+    await refetch();
   };
 
   return (
