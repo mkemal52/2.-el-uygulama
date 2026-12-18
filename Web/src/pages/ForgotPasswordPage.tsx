@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { ApiError, authApi } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function ForgotPasswordPage() {
   const [eposta, setEposta] = useState('');
@@ -31,11 +32,9 @@ export function ForgotPasswordPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-12">
       <Card className="p-6 sm:p-8 space-y-6">
-        <div className="space-y-1.5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)]">
-            <KeyRound className="h-5 w-5" />
-          </div>
-          <h1 className="text-xl font-bold">Şifremi Unuttum</h1>
+        <div className="space-y-2 text-center">
+          <BrandLogo stacked showTagline />
+          <h1 className="text-xl font-bold pt-1">Şifremi Unuttum</h1>
           <p className="text-sm text-[var(--muted)]">
             Kayıtlı e-posta adresini yaz, şifre sıfırlama bağlantısını gönderelim.
           </p>

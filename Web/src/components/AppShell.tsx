@@ -31,6 +31,7 @@ import {
   notificationsApi,
 } from '../lib/api';
 import { Badge, Button } from './ui';
+import { BrandIcon, BrandLogo } from './BrandLogo';
 
 interface NavItem {
   to: string;
@@ -198,19 +199,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 overflow-hidden"
+            className="flex items-center overflow-hidden min-w-0"
           >
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-sm"
-              style={{
-                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-              }}
-            >
-              Ö
-            </span>
-            {!compact && (
-              <span className="truncate text-base font-bold tracking-tight">Öğrencidenn</span>
-            )}
+            <BrandLogo compact={compact} showTagline />
           </Link>
 
           {isMobile ? (
@@ -394,6 +385,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu className="h-5 w-5" />
             </button>
+            <Link to="/" className="shrink-0 md:hidden" aria-label="Öğrencidenn Ana Sayfa">
+              <BrandIcon className="h-8 w-8" />
+            </Link>
             <div className="min-w-0">
               <h2 className="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">
                 {currentHeader.title}

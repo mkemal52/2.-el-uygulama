@@ -18,6 +18,7 @@ html[data-theme="koyu"] {
   --sidebar-bg: linear-gradient(180deg, #0e1016 0%, #090a0e 100%);
   --sidebar-border: #1e2230;
   --sidebar-text: #e5e7eb;
+  --brand-pill-bg: transparent;
   --sidebar-muted: #8b93a7;
   --sidebar-hover: rgba(255, 255, 255, 0.06);
   --sidebar-active-bg: #5e6ad2;
@@ -77,6 +78,7 @@ html[data-theme="acik"] {
   --sidebar-bg: #ffffff;
   --sidebar-border: #e8eaf2;
   --sidebar-text: #1f2937;
+  --brand-pill-bg: linear-gradient(135deg, #158b64 0%, #1fa377 100%);
   --sidebar-muted: #6b7280;
   --sidebar-hover: #f3f4fa;
   --sidebar-active-bg: linear-gradient(90deg, #ede9fe 0%, #f3e8ff 100%);
@@ -136,6 +138,7 @@ html[data-theme="pembe-yesil"] {
   --sidebar-bg: linear-gradient(170deg, #3fd07d 0%, #6fe09c 26%, #b2e6c2 48%, #f1b3ce 68%, #f768b0 88%, #ec2f92 100%);
   --sidebar-border: rgba(255, 255, 255, 0.45);
   --sidebar-text: #ffffff;
+  --brand-pill-bg: transparent;
   --sidebar-muted: rgba(255, 255, 255, 0.88);
   --sidebar-hover: rgba(255, 255, 255, 0.22);
   --sidebar-active-bg: linear-gradient(90deg, #ffffff 0%, #ffeef6 100%);

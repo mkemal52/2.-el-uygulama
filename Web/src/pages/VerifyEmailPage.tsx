@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, GraduationCap, Loader2, Mail, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
 import { ApiError, authApi } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -85,11 +86,8 @@ export function VerifyEmailPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-5">
-        <Link to="/" className="mx-auto flex w-fit items-center gap-2.5 text-center">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] text-white shadow-sm">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <span className="text-lg font-extrabold tracking-tight">Öğrencidenn</span>
+        <Link to="/" className="mx-auto block w-fit">
+          <BrandLogo showTagline />
         </Link>
 
         <Card className="p-6 sm:p-8 space-y-5 text-center">

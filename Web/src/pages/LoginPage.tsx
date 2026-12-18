@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { CheckCircle2, LogIn, Mail } from 'lucide-react';
+import { CheckCircle2, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, authApi } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -63,11 +64,9 @@ export function LoginPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-12">
       <Card className="p-6 sm:p-8 space-y-6">
-        <div className="space-y-1.5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)]">
-            <LogIn className="h-5 w-5" />
-          </div>
-          <h1 className="text-xl font-bold">Öğrencidenn’e Giriş Yap</h1>
+        <div className="space-y-2 text-center">
+          <BrandLogo stacked showTagline />
+          <h1 className="text-xl font-bold pt-1">Giriş Yap</h1>
           <p className="text-sm text-[var(--muted)]">
             Üniversite e-posta adresin, öğrenci numaran veya kullanıcı adınla oturum aç.
           </p>

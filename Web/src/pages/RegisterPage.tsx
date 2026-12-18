@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Lock, MailCheck, RefreshCw, UserPlus } from 'lucide-react';
+import { CheckCircle2, Lock, MailCheck, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, authApi, type KayitResponse } from '../lib/api';
 import { Button, Card, Input } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
 
 function gecerliOgrenciEpostasiMi(eposta: string): boolean {
   const temiz = eposta.trim().toLowerCase();
@@ -201,11 +202,9 @@ export function RegisterPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-10">
       <Card className="p-6 sm:p-8 space-y-6">
-        <div className="space-y-1.5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)]">
-            <UserPlus className="h-5 w-5" />
-          </div>
-          <h1 className="text-xl font-bold">Öğrencidenn’e Katıl</h1>
+        <div className="space-y-2 text-center">
+          <BrandLogo stacked showTagline />
+          <h1 className="text-xl font-bold pt-1">Kayıt Ol</h1>
           <p className="text-sm text-[var(--muted)]">
             Türkiye’deki tüm üniversitelerden öğrencilerle güvenle al-sat.
           </p>

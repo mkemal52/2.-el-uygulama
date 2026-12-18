@@ -4,7 +4,7 @@
   "description": "Tüm üniversiteler arası öğrenci ikinci el pazaryeri",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#7c3aed",
+  "theme_color": "#19976E",
   "background_color": "#0b0c10",
   "icons": [
     {
