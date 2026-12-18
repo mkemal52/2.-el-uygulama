@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
 using System.Text;
 
 namespace MakuPazar.Api.Services;
@@ -51,13 +52,16 @@ public sealed class SmtpEpostaGonderici : IEpostaGonderici
         {
             From = new MailAddress(_ayarlar.GonderenEposta, _ayarlar.GonderenAd, Encoding.UTF8),
             Subject = konu,
-            SubjectEncoding = Encoding.UTF8,
-            Body = htmlIcerik,
-            BodyEncoding = Encoding.UTF8,
-            IsBodyHtml = true
+            SubjectEncoding = Encoding.UTF8
         };
         mesaj.To.Add(aliciEposta);
-        mesaj.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(duzMetin, Encoding.UTF8, "text/plain"));
+
+        var duzGorunum = AlternateView.CreateAlternateViewFromString(duzMetin, Encoding.UTF8, MediaTypeNames.Text.Plain);
+        duzGorunum.TransferEncoding = TransferEncoding.Base64;
+        var htmlGorunum = AlternateView.CreateAlternateViewFromString(htmlIcerik, Encoding.UTF8, MediaTypeNames.Text.Html);
+        htmlGorunum.TransferEncoding = TransferEncoding.Base64;
+        mesaj.AlternateViews.Add(duzGorunum);
+        mesaj.AlternateViews.Add(htmlGorunum);
 
         using var istemci = new SmtpClient(_ayarlar.SmtpHost, _ayarlar.SmtpPort)
         {
