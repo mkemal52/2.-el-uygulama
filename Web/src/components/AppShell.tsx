@@ -14,15 +14,17 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   Package,
   PlusCircle,
   ShieldCheck,
+  Sun,
   Trophy,
   User,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { TEMA_SECENEKLERI, useTheme } from '../context/ThemeContext';
+import { TEMA_SECENEKLERI, useTheme, type TemaModu } from '../context/ThemeContext';
 import {
   formatTurkishDateTime,
   messagesApi,
@@ -160,6 +162,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate('/');
   };
 
+  const renderThemeIcon = (mod: TemaModu, aktif: boolean) => {
+    if (mod === 'koyu') {
+      return <Moon className={`h-3.5 w-3.5 ${aktif ? '' : 'text-[#6366f1]'}`} />;
+    }
+    if (mod === 'acik') {
+      return <Sun className={`h-3.5 w-3.5 ${aktif ? '' : 'text-amber-500'}`} />;
+    }
+    return (
+      <span className="inline-flex items-center gap-0.5 shrink-0">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e] border border-white/60" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#ec4899] border border-white/60 -ml-1" />
+      </span>
+    );
+  };
+
   const renderSidebarContent = (isMobile: boolean) => {
     const compact = !isMobile && collapsed;
 
@@ -199,7 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-1.5 opacity-80 hover:bg-[var(--sidebar-hover)] cursor-pointer"
+              className="rounded-full p-1.5 opacity-80 hover:bg-[var(--sidebar-hover)] cursor-pointer"
               aria-label="Menüyü Kapat"
             >
               <X className="h-5 w-5" />
@@ -208,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="rounded-lg bg-[var(--sidebar-hover)] p-1.5 hover:opacity-80 cursor-pointer"
+              className="rounded-full bg-[var(--sidebar-hover)] p-1.5 hover:opacity-80 cursor-pointer"
               title={compact ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
             >
               {compact ? (
@@ -236,12 +253,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ? {
                         background: 'var(--sidebar-active-bg)',
                         color: 'var(--sidebar-active-fg)',
+                        borderColor: 'var(--sidebar-active-border)',
                       }
-                    : undefined
+                    : { borderColor: 'transparent' }
                 }
                 className={({ isActive }) =>
-                  `flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                    isActive ? 'shadow-sm' : 'hover:bg-[var(--sidebar-hover)]'
+                  `flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all ${
+                    isActive ? 'shadow-sm font-semibold' : 'hover:bg-[var(--sidebar-hover)]'
                   }`
                 }
               >
@@ -266,7 +284,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {!compact && (
             <div
-              className="rounded-xl border p-3 text-xs"
+              className="rounded-2xl border p-3 text-xs backdrop-blur-md"
               style={{
                 background: 'var(--sidebar-card-bg)',
                 borderColor: 'var(--sidebar-card-border)',
@@ -297,7 +315,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleLogout}
               title="Çıkış Yap"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sidebar-hover)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--danger)] hover:text-white transition-colors cursor-pointer"
+              style={{
+                background: 'var(--sidebar-logout-bg)',
+                color: 'var(--sidebar-logout-text)',
+                borderColor: 'var(--sidebar-logout-border)',
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium hover:bg-[var(--danger)] hover:text-white hover:border-transparent transition-colors cursor-pointer"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               {!compact && <span>Çıkış Yap</span>}
@@ -306,7 +329,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/giris"
               onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2.5 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] transition-colors"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: 'var(--primary-shadow)',
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-white transition-all hover:opacity-95"
             >
               <LogIn className="h-4 w-4 shrink-0" />
               {!compact && <span>Giriş Yap</span>}
@@ -344,12 +371,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Sağ Ana İçerik */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Üst Başlık Çubuğu */}
-        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
+        <header
+          style={{
+            background: 'var(--header-bg)',
+            borderColor: 'var(--header-border)',
+            color: 'var(--header-text)',
+          }}
+          className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-md sm:px-6"
+        >
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] md:hidden cursor-pointer"
+              style={{
+                background: 'var(--pill-bg)',
+                borderColor: 'var(--pill-border)',
+                color: 'var(--pill-text)',
+              }}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border md:hidden cursor-pointer"
               aria-label="Menüyü Aç"
             >
               <Menu className="h-5 w-5" />
@@ -358,18 +397,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               <h2 className="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">
                 {currentHeader.title}
               </h2>
-              <p className="hidden truncate text-xs text-[var(--muted)] sm:block">
+              <p
+                style={{ color: 'var(--header-muted)' }}
+                className="hidden truncate text-xs sm:block"
+              >
                 {currentHeader.subtitle}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Görsel 3 Butonlu Tema Seçici */}
+            {/* Yuvarlak Pill Tema Seçici */}
             <div
               role="group"
               aria-label="Tema Seçimi"
-              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] p-1"
+              className="inline-flex items-center gap-1.5"
             >
               {TEMA_SECENEKLERI.map((opt) => {
                 const aktif = tema === opt.mod;
@@ -379,18 +421,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => setTema(opt.mod)}
                     aria-pressed={aktif}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer ${
+                    style={
                       aktif
-                        ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-sm'
-                        : 'text-[var(--text)] hover:bg-[var(--surface)]'
-                    }`}
+                        ? {
+                            background: 'var(--theme-active-bg)',
+                            color: 'var(--theme-active-fg)',
+                            borderColor: 'transparent',
+                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.10)',
+                          }
+                        : {
+                            background: 'var(--pill-bg)',
+                            borderColor: 'var(--pill-border)',
+                            color: 'var(--pill-text)',
+                          }
+                    }
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
                   >
-                    <span
-                      className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
-                      style={{
-                        background: `linear-gradient(135deg, ${opt.swatchPrimary} 50%, ${opt.swatchSecondary} 50%)`,
-                      }}
-                    />
+                    {renderThemeIcon(opt.mod, aktif)}
                     <span className="hidden sm:inline">{opt.ad}</span>
                   </button>
                 );
@@ -399,18 +446,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {user ? (
               <>
-                <Link to="/ilan-ver">
-                  <Button size="sm">
-                    <PlusCircle className="h-4 w-4" />
-                    <span className="hidden sm:inline">İlan Ver</span>
-                  </Button>
+                <Link
+                  to="/ilan-ver"
+                  style={{
+                    background: 'var(--primary-gradient)',
+                    boxShadow: 'var(--primary-shadow)',
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-white transition-all hover:opacity-95"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  <span className="hidden sm:inline">İlan Ver</span>
                 </Link>
 
                 {/* Sağ Üst Kullanıcı Adı ve Hemen Yanında Bildirim Zili */}
                 <div className="flex items-center gap-2">
                   <Link
                     to="/profil"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--primary)]/50 transition-colors"
+                    style={{
+                      background: 'var(--pill-bg)',
+                      borderColor: 'var(--pill-border)',
+                      color: 'var(--pill-text)',
+                    }}
+                    className="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium hover:opacity-90 transition-all"
                     title="Profilim"
                   >
                     <User className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
@@ -425,10 +482,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                       onClick={() => setNotifOpen((prev) => !prev)}
                       aria-label="Bildirimler"
                       aria-expanded={notifOpen}
-                      className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                      style={
+                        unreadNotifications > 0
+                          ? undefined
+                          : {
+                              background: 'var(--pill-bg)',
+                              borderColor: 'var(--pill-border)',
+                              color: 'var(--pill-text)',
+                            }
+                      }
+                      className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
                         unreadNotifications > 0
                           ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)] shadow-sm'
-                          : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--primary)]/50'
+                          : 'hover:opacity-90'
                       }`}
                     >
                       <Bell
@@ -518,12 +584,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <div className="flex items-center gap-1.5">
                 <Link to="/giris">
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" className="rounded-full">
                     Giriş
                   </Button>
                 </Link>
                 <Link to="/kayit">
-                  <Button size="sm">Kayıt Ol</Button>
+                  <Button size="sm" className="rounded-full">
+                    Kayıt Ol
+                  </Button>
                 </Link>
               </div>
             )}

@@ -2,13 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ImageOff } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
-import {
-  favoritesApi,
-  formatTRY,
-  urunDurumuLabel,
-  type IlanOzetDto,
-} from '../lib/api';
-import { Badge, Card } from './ui';
+import { formatTRY, favoritesApi, urunDurumuLabel, type IlanOzetDto } from '../lib/api';
+import { Card } from './ui';
 
 export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
   const { user } = useAuth();
@@ -54,13 +49,19 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
           )}
 
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            <Badge variant={ilan.ilanTuru === 'SATIS' ? 'primary' : 'warning'}>
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold backdrop-blur-sm shadow-sm ${
+                ilan.ilanTuru === 'SATIS'
+                  ? 'bg-white/90 text-[var(--primary)] border-white/80'
+                  : 'bg-amber-900/80 text-amber-100 border-amber-200/25'
+              }`}
+            >
               {ilan.ilanTuru === 'SATIS' ? 'Satış' : 'İhtiyaç'}
-            </Badge>
+            </span>
             {ilan.urunDurumu && (
-              <Badge variant="default" className="bg-[var(--surface)]/85 backdrop-blur-sm">
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-slate-900/75 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
                 {urunDurumuLabel(ilan.urunDurumu)}
-              </Badge>
+              </span>
             )}
           </div>
 
@@ -68,7 +69,7 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
             type="button"
             onClick={handleFavoriteClick}
             aria-label={ilan.favorideMi ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text)] backdrop-blur-sm transition-transform hover:scale-110 cursor-pointer"
+            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-900/55 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-slate-900/80 cursor-pointer"
           >
             <Heart
               className={`h-4 w-4 ${

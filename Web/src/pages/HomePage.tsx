@@ -78,26 +78,55 @@ export function HomePage() {
   const data = listingsQuery.data;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[var(--primary)]/18 via-[var(--surface)] to-[var(--secondary)]/18 p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <section
+        style={{
+          background: 'var(--hero-bg)',
+          borderColor: 'var(--hero-border)',
+          color: 'var(--hero-text)',
+        }}
+        className="relative overflow-hidden rounded-3xl border p-6 sm:p-8 shadow-sm"
+      >
+        {/* Yumuşak dekoratif ışık halkaları */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-white/25 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-white/20 blur-2xl"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-1 text-xs font-medium text-[var(--primary)]">
-              <Sparkles className="h-3.5 w-3.5" />
+            <span
+              style={{
+                background: 'var(--hero-badge-bg)',
+                color: 'var(--hero-badge-text)',
+                borderColor: 'var(--hero-badge-border)',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-sm"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               Burdur MAKÜ Kampüs Pazaryeri
             </span>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Kampüs içinde güvenle al, sat veya ihtiyacını paylaş
             </h1>
-            <p className="text-sm text-[var(--muted)]">
+            <p style={{ color: 'var(--hero-muted)' }} className="text-sm">
               Ders kitapları, elektronik, yurt eşyaları ve daha fazlası doğrudan öğrenciler arasında.
             </p>
           </div>
-          <Link to="/ilan-ver" className="shrink-0">
-            <Button size="lg" className="w-full sm:w-auto">
-              <PlusCircle className="h-5 w-5" />
-              Hemen İlan Ver
-            </Button>
+          <Link
+            to="/ilan-ver"
+            style={{
+              background: 'var(--primary-gradient)',
+              boxShadow: 'var(--primary-shadow)',
+            }}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition-all hover:opacity-95 w-full sm:w-auto"
+          >
+            <PlusCircle className="h-5 w-5" />
+            Hemen İlan Ver
           </Link>
         </div>
       </section>
@@ -109,42 +138,65 @@ export function HomePage() {
             setKategoriId(undefined);
             setSayfa(1);
           }}
-          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+          style={
             kategoriId === undefined
-              ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
-              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-alt)]'
-          }`}
+              ? {
+                  background: 'var(--primary-gradient)',
+                  color: '#ffffff',
+                  borderColor: 'transparent',
+                  boxShadow: 'var(--primary-shadow)',
+                }
+              : {
+                  background: 'var(--pill-bg)',
+                  borderColor: 'var(--pill-border)',
+                  color: 'var(--pill-text)',
+                }
+          }
+          className="shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
         >
           Tüm Kategoriler
         </button>
-        {categoriesQuery.data?.map((kat) => (
-          <button
-            key={kat.kategoriId}
-            type="button"
-            onClick={() => {
-              setKategoriId(kat.kategoriId);
-              setSayfa(1);
-            }}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              kategoriId === kat.kategoriId
-                ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-alt)]'
-            }`}
-          >
-            {kat.kategoriAdi}
-          </button>
-        ))}
+        {categoriesQuery.data?.map((kat) => {
+          const aktif = kategoriId === kat.kategoriId;
+          return (
+            <button
+              key={kat.kategoriId}
+              type="button"
+              onClick={() => {
+                setKategoriId(kat.kategoriId);
+                setSayfa(1);
+              }}
+              style={
+                aktif
+                  ? {
+                      background: 'var(--primary-gradient)',
+                      color: '#ffffff',
+                      borderColor: 'transparent',
+                      boxShadow: 'var(--primary-shadow)',
+                    }
+                  : {
+                      background: 'var(--pill-bg)',
+                      borderColor: 'var(--pill-border)',
+                      color: 'var(--pill-text)',
+                    }
+              }
+              className="shrink-0 rounded-full border px-4 py-1.5 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
+            >
+              {kat.kategoriAdi}
+            </button>
+          );
+        })}
       </div>
 
-      <Card className="relative z-20 p-4">
-        <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 gap-3 md:grid-cols-12">
+      <div className="relative z-20">
+        <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
           <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--muted)]" />
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--muted)]" />
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Başlık, açıklama veya kategori ara..."
-              className="pl-9"
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-10 shadow-xs"
             />
           </div>
 
@@ -156,6 +208,7 @@ export function HomePage() {
                 setTur(e.target.value);
                 setSayfa(1);
               }}
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
             >
               <option value="">Tümü (Satış & İhtiyaç)</option>
               <option value="SATIS">Satış İlanları</option>
@@ -171,6 +224,7 @@ export function HomePage() {
                 setDurum(e.target.value);
                 setSayfa(1);
               }}
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
             >
               <option value="">Tüm Durumlar</option>
               <option value="Sifir">Sıfır</option>
@@ -190,6 +244,7 @@ export function HomePage() {
                 setMinFiyat(e.target.value);
                 setSayfa(1);
               }}
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
             />
             <Input
               type="number"
@@ -200,6 +255,7 @@ export function HomePage() {
                 setMaxFiyat(e.target.value);
                 setSayfa(1);
               }}
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
             />
           </div>
 
@@ -211,6 +267,7 @@ export function HomePage() {
                 setSiralama(e.target.value);
                 setSayfa(1);
               }}
+              className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
             >
               <option value="EnYeni">En Yeni</option>
               <option value="EnEski">En Eski</option>
@@ -218,14 +275,21 @@ export function HomePage() {
               <option value="EnPahali">En Pahalı</option>
               <option value="EnCokGoruntulenen">En Çok Görüntülenen</option>
             </Select>
-            <Button type="submit" size="md" className="shrink-0">
+            <button
+              type="submit"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: 'var(--primary-shadow)',
+              }}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition-all hover:opacity-95 cursor-pointer"
+            >
               Ara
-            </Button>
+            </button>
           </div>
         </form>
 
         {hasActiveFilters && (
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs text-[var(--muted)]">
+          <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-[var(--muted)]">
             <span>
               {data ? `${data.toplamKayit} ilan listeleniyor` : 'Filtre uygulanıyor...'}
             </span>
@@ -239,7 +303,7 @@ export function HomePage() {
             </button>
           </div>
         )}
-      </Card>
+      </div>
 
       {listingsQuery.isLoading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
