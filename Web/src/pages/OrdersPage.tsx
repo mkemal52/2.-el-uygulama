@@ -192,7 +192,7 @@ export function OrdersPage() {
                       {formatTRY(s.anlasilanTutar)}
                     </span>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {onayBekliyor && (
                         <Button
                           size="sm"
@@ -200,11 +200,11 @@ export function OrdersPage() {
                           onClick={() => approveMutation.mutate(s.siparisId)}
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Onayla
+                          {aliciMi ? 'Siparişi Onayla' : 'Satışı Onayla'}
                         </Button>
                       )}
 
-                      {s.durum === 'Onaylandi' && (
+                      {s.durum === 'Onaylandi' && aliciMi && (
                         <Button
                           size="sm"
                           disabled={statusMutation.isPending}
@@ -218,6 +218,13 @@ export function OrdersPage() {
                           <PackageCheck className="h-3.5 w-3.5" />
                           Teslim Aldım (Tamamla)
                         </Button>
+                      )}
+
+                      {s.durum === 'Onaylandi' && !aliciMi && (
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 text-xs text-[var(--muted)]">
+                          <Clock className="h-3.5 w-3.5" />
+                          Alıcının teslim onayı bekleniyor
+                        </span>
                       )}
 
                       {(s.durum === 'Beklemede' || s.durum === 'Onaylandi') && (
