@@ -217,8 +217,15 @@ export const TEMA_SECENEKLERI: TemaTanimi[] = [
 function applyThemeToDocument(tema: TemaModu) {
   const palet = TEMA_PALETLERI[tema] ?? TEMA_PALETLERI.koyu;
   const root = document.documentElement;
+  const schemeValue = palet.colorScheme === 'light' ? 'only light' : 'dark';
   root.setAttribute('data-theme', palet.mod);
-  root.style.colorScheme = palet.colorScheme;
+  root.style.colorScheme = schemeValue;
+
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', schemeValue);
+  }
+
   Object.entries(palet.vars).forEach(([k, v]) => {
     root.style.setProperty(k, v);
   });

@@ -61,7 +61,7 @@ html[data-theme="koyu"] {
 }
 
 html[data-theme="acik"] {
-  color-scheme: light;
+  color-scheme: only light;
   --bg: #f6f7fb;
   --bg-image: radial-gradient(circle at 88% 8%, rgba(244, 198, 232, 0.28), transparent 36%), radial-gradient(circle at 18% 12%, rgba(199, 210, 254, 0.28), transparent 38%);
   --surface: rgba(255, 255, 255, 0.96);
@@ -120,7 +120,7 @@ html[data-theme="acik"] {
 }
 
 html[data-theme="pembe-yesil"] {
-  color-scheme: light;
+  color-scheme: only light;
   --bg: #f9f6f8;
   --bg-image: linear-gradient(108deg, #b8f1ce 0%, #e4f8ec 26%, #f9f5f8 54%, #ffd6e9 82%, #ffb0d5 100%);
   --surface: rgba(255, 255, 255, 0.88);
@@ -182,8 +182,16 @@ html,
 body,
 #root {
   min-height: 100%;
-  background-color: var(--bg);
   color: var(--text);
+}
+
+html,
+body {
+  background-color: var(--bg);
+}
+
+#root {
+  background-color: transparent;
 }
 
 body {
