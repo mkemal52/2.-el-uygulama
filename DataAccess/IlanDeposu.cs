@@ -139,6 +139,8 @@ public sealed class IlanDeposu
         komut.Parameters.Add("@AktifKullaniciId", SqlDbType.Int).Value = (object?)filtre.AktifKullaniciId ?? DBNull.Value;
         komut.Parameters.Add("@Sayfa", SqlDbType.Int).Value = temizSayfa;
         komut.Parameters.Add("@SayfaBoyutu", SqlDbType.Int).Value = temizBoyut;
+        komut.Parameters.Add("@Universite", SqlDbType.NVarChar, 150).Value =
+            string.IsNullOrWhiteSpace(filtre.Universite) ? DBNull.Value : filtre.Universite.Trim();
 
         await using var r = await komut.ExecuteReaderAsync(iptal);
         while (await r.ReadAsync(iptal))
@@ -229,9 +231,29 @@ public sealed class IlanDeposu
         );
     }
 
+    public async Task<IReadOnlyList<string>> AktifUniversiteleriGetirAsync(CancellationToken iptal = default)
+    {
+        var liste = new List<string>();
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_AktifUniversiteleriGetir");
+
+        await using var r = await komut.ExecuteReaderAsync(iptal);
+        while (await r.ReadAsync(iptal))
+        {
+            if (!r.IsDBNull(0))
+            {
+                string ad = r.GetString(0).Trim();
+                if (!string.IsNullOrEmpty(ad))
+                    liste.Add(ad);
+            }
+        }
+        return liste;
+    }
+
     // SqlDataReader'dan gelen bir tablo satırını güvenli şekilde (NULL kontrolü yaparak) Ilan nesnesine dönüştürür
     internal static Ilan OkuyucudanIlanOlustur(SqlDataReader r)
     {
+        int univOrdinal = KolonSirasi(r, "SaticiUniversite");
         return new Ilan
         {
             // GetOrdinal("..."): Sütunun tablodaki sıra numarasını adına göre bulur
@@ -240,6 +262,7 @@ public sealed class IlanDeposu
             SaticiAdSoyad = r.GetString(r.GetOrdinal("SaticiAdSoyad")),
             // IsDBNull(...): Sütun SQL'de NULL ise hata vermemesi için önce kontrol edilir (? null : r.GetString(...))
             SaticiOgrenciNo = r.IsDBNull(r.GetOrdinal("SaticiOgrenciNo")) ? null : r.GetString(r.GetOrdinal("SaticiOgrenciNo")),
+            SaticiUniversite = univOrdinal >= 0 && !r.IsDBNull(univOrdinal) ? r.GetString(univOrdinal) : string.Empty,
             SaticiBolum = r.GetString(r.GetOrdinal("SaticiBolum")),
             KategoriId = r.GetInt32(r.GetOrdinal("KategoriId")),
             KategoriAdi = r.GetString(r.GetOrdinal("KategoriAdi")),
@@ -256,5 +279,15 @@ public sealed class IlanDeposu
             KapakFotoYolu = r.IsDBNull(r.GetOrdinal("KapakFotoYolu")) ? null : r.GetString(r.GetOrdinal("KapakFotoYolu")),
             FavorideMi = r.GetBoolean(r.GetOrdinal("FavorideMi"))
         };
+    }
+
+    private static int KolonSirasi(SqlDataReader r, string kolonAdi)
+    {
+        for (int i = 0; i < r.FieldCount; i++)
+        {
+            if (string.Equals(r.GetName(i), kolonAdi, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        return -1;
     }
 }

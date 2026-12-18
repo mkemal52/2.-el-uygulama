@@ -23,6 +23,14 @@ public static class CatalogEndpoints
             return Results.Ok(dto);
         });
 
+        apiV1.MapGet("/universities", async (
+            IlanServisi ilanServisi,
+            CancellationToken iptal) =>
+        {
+            var universiteler = await ilanServisi.AktifUniversiteleriGetirAsync(iptal);
+            return Results.Ok(universiteler);
+        });
+
         var listings = apiV1.MapGroup("/listings");
 
         listings.MapGet("/", async (
@@ -32,6 +40,7 @@ public static class CatalogEndpoints
             string? durum,
             decimal? minFiyat,
             decimal? maxFiyat,
+            string? universite,
             string? siralama,
             int? sayfa,
             int? sayfaBoyutu,
@@ -48,6 +57,7 @@ public static class CatalogEndpoints
                 UrunDurumu = string.IsNullOrWhiteSpace(durum) ? null : durum.Trim(),
                 MinFiyat = minFiyat,
                 MaxFiyat = maxFiyat,
+                Universite = string.IsNullOrWhiteSpace(universite) ? null : universite.Trim(),
                 Siralama = string.IsNullOrWhiteSpace(siralama) ? IlanSiralamalari.EnYeni : siralama.Trim(),
                 AktifKullaniciId = user.GetKullaniciId()
             };
@@ -106,6 +116,7 @@ public static class CatalogEndpoints
                 ilan.IlanId,
                 ilan.KullaniciId,
                 ilan.SaticiAdSoyad,
+                ilan.SaticiUniversite,
                 ilan.SaticiBolum,
                 ilan.KategoriId,
                 ilan.KategoriAdi,

@@ -1,17 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
   PlusCircle,
   RotateCcw,
   Search,
   Sparkles,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import {
   categoriesApi,
   listingsApi,
+  universitiesApi,
   type IlanFiltreParams,
 } from '../lib/api';
 import { ListingCard } from '../components/ListingCard';
@@ -20,6 +23,7 @@ import { Button, Card, Input, Select, Skeleton } from '../components/ui';
 const SAYFA_BOYUTU = 12;
 
 export function HomePage() {
+  const { user } = useAuth();
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
@@ -27,6 +31,7 @@ export function HomePage() {
   const [durum, setDurum] = useState<string>('');
   const [minFiyat, setMinFiyat] = useState<string>('');
   const [maxFiyat, setMaxFiyat] = useState<string>('');
+  const [universite, setUniversite] = useState<string>('');
   const [siralama, setSiralama] = useState<string>('EnYeni');
   const [sayfa, setSayfa] = useState<number>(1);
 
@@ -36,6 +41,20 @@ export function HomePage() {
     staleTime: 10 * 60 * 1000,
   });
 
+  const universitiesQuery = useQuery({
+    queryKey: ['universities'],
+    queryFn: universitiesApi.list,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const universityOptions = useMemo(() => {
+    const set = new Set<string>(universitiesQuery.data ?? []);
+    if (user?.universite && user.universite !== 'Öğrencidenn Yönetimi') {
+      set.add(user.universite);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'tr'));
+  }, [universitiesQuery.data, user?.universite]);
+
   const filterParams: IlanFiltreParams = {
     q: appliedSearch || undefined,
     kategoriId,
@@ -43,6 +62,7 @@ export function HomePage() {
     durum: durum || undefined,
     minFiyat: minFiyat ? Number(minFiyat) : undefined,
     maxFiyat: maxFiyat ? Number(maxFiyat) : undefined,
+    universite: universite || undefined,
     siralama,
     sayfa,
     sayfaBoyutu: SAYFA_BOYUTU,
@@ -67,13 +87,25 @@ export function HomePage() {
     setDurum('');
     setMinFiyat('');
     setMaxFiyat('');
+    setUniversite('');
     setSiralama('EnYeni');
     setSayfa(1);
   };
 
   const hasActiveFilters = Boolean(
-    appliedSearch || kategoriId || tur || durum || minFiyat || maxFiyat || siralama !== 'EnYeni'
+    appliedSearch ||
+      kategoriId ||
+      tur ||
+      durum ||
+      minFiyat ||
+      maxFiyat ||
+      universite ||
+      siralama !== 'EnYeni'
   );
+
+  const myUniv =
+    user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
+  const onlyMyUniv = Boolean(myUniv && universite === myUniv);
 
   const data = listingsQuery.data;
 
@@ -287,6 +319,57 @@ export function HomePage() {
             </button>
           </div>
         </form>
+
+        {(universityOptions.length > 0 || myUniv) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <div className="w-full sm:w-72">
+              <Select
+                aria-label="Üniversite"
+                value={universite}
+                onChange={(e) => {
+                  setUniversite(e.target.value);
+                  setSayfa(1);
+                }}
+                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
+              >
+                <option value="">Tüm Üniversiteler</option>
+                {universityOptions.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            {myUniv && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUniversite(onlyMyUniv ? '' : myUniv);
+                  setSayfa(1);
+                }}
+                style={
+                  onlyMyUniv
+                    ? {
+                        background: 'var(--primary-gradient)',
+                        color: '#ffffff',
+                        borderColor: 'transparent',
+                        boxShadow: 'var(--primary-shadow)',
+                      }
+                    : {
+                        background: 'var(--pill-bg)',
+                        borderColor: 'var(--pill-border)',
+                        color: 'var(--pill-text)',
+                      }
+                }
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+              >
+                <GraduationCap className="h-3.5 w-3.5" />
+                Sadece Kendi Üniversitem
+              </button>
+            )}
+          </div>
+        )}
 
         {hasActiveFilters && (
           <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-[var(--muted)]">

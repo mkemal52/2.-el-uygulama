@@ -34,6 +34,7 @@ internal static class ApiHelpers
         i.IlanId,
         i.KullaniciId,
         i.SaticiAdSoyad,
+        i.SaticiUniversite,
         i.SaticiBolum,
         i.KategoriId,
         i.KategoriAdi,

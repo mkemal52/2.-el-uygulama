@@ -80,9 +80,16 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
         </div>
 
         <div className="flex flex-1 flex-col p-4">
-          <span className="text-xs font-medium text-[var(--primary)]">
-            {ilan.kategoriAdi}
-          </span>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="shrink-0 font-medium text-[var(--primary)]">
+              {ilan.kategoriAdi}
+            </span>
+            {ilan.saticiUniversite && (
+              <span className="truncate text-[11px] text-[var(--muted)]">
+                {ilan.saticiUniversite}
+              </span>
+            )}
+          </div>
           <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--text)]">
             {ilan.baslik}
           </h3>

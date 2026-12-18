@@ -37,6 +37,7 @@ export interface IlanOzetDto {
   ilanId: number;
   kullaniciId: number;
   saticiAdSoyad: string;
+  saticiUniversite: string;
   saticiBolum: string;
   kategoriId: number;
   kategoriAdi: string;
@@ -100,6 +101,7 @@ export interface IlanFiltreParams {
   durum?: string;
   minFiyat?: number;
   maxFiyat?: number;
+  universite?: string;
   siralama?: string;
   sayfa?: number;
   sayfaBoyutu?: number;
@@ -396,10 +398,32 @@ export const authApi = {
     apiFetch<{ mesaj: string }>('/api/v1/auth/logout', {
       method: 'POST',
     }),
+  forgotPassword: (eposta: string) =>
+    apiFetch<{ mesaj: string; devSifirlamaUrl: string | null }>(
+      '/api/v1/auth/forgot-password',
+      {
+        method: 'POST',
+        body: JSON.stringify({ eposta }),
+      }
+    ),
+  resetPassword: (token: string, yeniSifre: string) =>
+    apiFetch<{ mesaj: string }>('/api/v1/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, yeniSifre }),
+    }),
+  changePassword: (mevcutSifre: string, yeniSifre: string) =>
+    apiFetch<{ mesaj: string }>('/api/v1/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ mevcutSifre, yeniSifre }),
+    }),
 };
 
 export const categoriesApi = {
   list: () => apiFetch<KategoriDto[]>('/api/v1/categories'),
+};
+
+export const universitiesApi = {
+  list: () => apiFetch<string[]>('/api/v1/universities'),
 };
 
 export const listingsApi = {
@@ -411,6 +435,7 @@ export const listingsApi = {
     if (params.durum) sp.set('durum', params.durum);
     if (params.minFiyat !== undefined) sp.set('minFiyat', String(params.minFiyat));
     if (params.maxFiyat !== undefined) sp.set('maxFiyat', String(params.maxFiyat));
+    if (params.universite) sp.set('universite', params.universite);
     if (params.siralama) sp.set('siralama', params.siralama);
     if (params.sayfa) sp.set('sayfa', String(params.sayfa));
     if (params.sayfaBoyutu) sp.set('sayfaBoyutu', String(params.sayfaBoyutu));

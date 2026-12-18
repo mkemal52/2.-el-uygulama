@@ -1,9 +1,10 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, Lock, Star, Upload, User } from 'lucide-react';
+import { Award, CheckCircle2, KeyRound, Lock, Star, Upload, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
+  authApi,
   formatTurkishDate,
   mediaApi,
   profileApi,
@@ -27,6 +28,11 @@ export function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [mevcutSifre, setMevcutSifre] = useState('');
+  const [yeniSifre, setYeniSifre] = useState('');
+  const [yeniSifreTekrar, setYeniSifreTekrar] = useState('');
+  const [changingPass, setChangingPass] = useState(false);
+  const [passFeedback, setPassFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -271,6 +277,107 @@ export function ProfilePage() {
                 : isAdmin
                   ? 'Değişiklikleri Kaydet'
                   : 'Fotoğrafı Kaydet'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Güvenlik ve Şifre Değiştir */}
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)]/15 text-[var(--primary)]">
+            <KeyRound className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold">Güvenlik ve Şifre Değiştir</h2>
+            <p className="text-xs text-[var(--muted)]">
+              Hesap güvenliği için güçlü ve en az 8 karakterli bir şifre kullan.
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setPassFeedback(null);
+            if (yeniSifre.length < 8) {
+              setPassFeedback({ type: 'err', text: 'Yeni şifre en az 8 karakter olmalıdır.' });
+              return;
+            }
+            if (yeniSifre !== yeniSifreTekrar) {
+              setPassFeedback({ type: 'err', text: 'Yeni şifreler birbiriyle eşleşmiyor.' });
+              return;
+            }
+            setChangingPass(true);
+            try {
+              const res = await authApi.changePassword(mevcutSifre, yeniSifre);
+              setMevcutSifre('');
+              setYeniSifre('');
+              setYeniSifreTekrar('');
+              setPassFeedback({ type: 'ok', text: res.mesaj });
+            } catch (err) {
+              setPassFeedback({
+                type: 'err',
+                text: err instanceof ApiError ? err.message : 'Şifre değiştirilemedi.',
+              });
+            } finally {
+              setChangingPass(false);
+            }
+          }}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        >
+          <div>
+            <label className="mb-1 block text-xs font-medium">Mevcut Şifre</label>
+            <Input
+              type="password"
+              value={mevcutSifre}
+              onChange={(e) => setMevcutSifre(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Yeni Şifre (en az 8 karakter)</label>
+            <Input
+              type="password"
+              minLength={8}
+              value={yeniSifre}
+              onChange={(e) => setYeniSifre(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="new-password"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Yeni Şifre (Tekrar)</label>
+            <Input
+              type="password"
+              minLength={8}
+              value={yeniSifreTekrar}
+              onChange={(e) => setYeniSifreTekrar(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="new-password"
+              required
+            />
+          </div>
+
+          {passFeedback && (
+            <div
+              className={`sm:col-span-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                passFeedback.type === 'ok'
+                  ? 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]'
+                  : 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]'
+              }`}
+            >
+              {passFeedback.type === 'ok' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+              {passFeedback.text}
+            </div>
+          )}
+
+          <div className="sm:col-span-3 flex justify-end">
+            <Button type="submit" disabled={changingPass}>
+              {changingPass ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}
             </Button>
           </div>
         </form>

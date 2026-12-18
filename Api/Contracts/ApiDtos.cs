@@ -23,6 +23,12 @@ public sealed record EpostaDogrulaRequest(string Token);
 
 public sealed record DogrulamaTekrarGonderRequest(string Eposta);
 
+public sealed record SifreSifirlamaIstegiRequest(string Eposta);
+
+public sealed record SifreSifirlaRequest(string Token, string YeniSifre);
+
+public sealed record SifreDegistirRequest(string MevcutSifre, string YeniSifre);
+
 public sealed record GirisRequest(
     string EpostaVeyaOgrenciNo,
     string Sifre);
@@ -73,6 +79,7 @@ public sealed record IlanOzetDto(
     int IlanId,
     int KullaniciId,
     string SaticiAdSoyad,
+    string SaticiUniversite,
     string SaticiBolum,
     int KategoriId,
     string KategoriAdi,
@@ -93,6 +100,7 @@ public sealed record IlanDetayDto(
     int IlanId,
     int KullaniciId,
     string SaticiAdSoyad,
+    string SaticiUniversite,
     string SaticiBolum,
     int KategoriId,
     string KategoriAdi,

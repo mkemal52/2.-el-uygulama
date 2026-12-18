@@ -170,4 +170,15 @@ public sealed class GuvenlikVeMigrasyonTestleri
     {
         Assert.Equal(beklenen, UniversiteDizini.GecerliAdSoyadMi(adSoyad));
     }
+
+    [Fact]
+    public async Task SifreSifirla_GecersizToken_BasarisizDonmeli()
+    {
+        var depo = new GuvenlikDeposu(BaglantiOlustur());
+        string yeniHash = SifreHashleyici.HashOlustur("YeniGucluSifre2026!");
+        var (basarili, mesaj) = await depo.SifreSifirlaAsync("gecersiz-sifirlama-hash", yeniHash);
+
+        Assert.False(basarili);
+        Assert.False(string.IsNullOrWhiteSpace(mesaj));
+    }
 }

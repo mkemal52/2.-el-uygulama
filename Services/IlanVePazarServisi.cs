@@ -118,6 +118,9 @@ public sealed class IlanServisi
 
     public Task<IReadOnlyList<Ilan>> KullaniciIlanlariniListeleAsync(int kullaniciId, string durumGrubu = "Tumu", CancellationToken iptal = default) =>
         _ilanDeposu.KullaniciIlanlariniListeleAsync(kullaniciId, durumGrubu, iptal);
+
+    public Task<IReadOnlyList<string>> AktifUniversiteleriGetirAsync(CancellationToken iptal = default) =>
+        _ilanDeposu.AktifUniversiteleriGetirAsync(iptal);
 }
 
 /// <summary>

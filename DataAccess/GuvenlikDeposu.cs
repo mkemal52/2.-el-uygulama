@@ -134,6 +134,44 @@ public sealed class GuvenlikDeposu
         return (basarili, mesaj);
     }
 
+    public async Task SifreSifirlamaTokeniOlusturAsync(
+        int kullaniciId,
+        string tokenHash,
+        int gecerlilikDakika = 30,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_SifreSifirlamaTokeniOlustur");
+
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        komut.Parameters.Add("@GecerlilikDakika", SqlDbType.Int).Value = gecerlilikDakika;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task<(bool Basarili, string Mesaj)> SifreSifirlaAsync(
+        string tokenHash,
+        string yeniSifreHash,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_SifreSifirla");
+
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        komut.Parameters.Add("@YeniSifreHash", SqlDbType.NVarChar, 256).Value = yeniSifreHash;
+        var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+        var mesajParam = new SqlParameter("@SonucMesaji", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
+        komut.Parameters.Add(basariliParam);
+        komut.Parameters.Add(mesajParam);
+
+        await komut.ExecuteNonQueryAsync(iptal);
+        bool basarili = basariliParam.Value is true or 1;
+        string mesaj = mesajParam.Value as string ?? string.Empty;
+        return (basarili, mesaj);
+    }
+
     public async Task<int> OtomatikSiparisOnaylariniCalistirAsync(CancellationToken iptal = default)
     {
         await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);

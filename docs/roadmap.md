@@ -36,6 +36,11 @@ Bu belge, **WinForms + MSSQL** tabanlı uygulamanın kademeli, güvenli ve sürd
 - [x] **M3E:** Satıcı Sıralaması, Yönetici Paneli (`[Authorize(Roles = "Yonetici")]`), tüm üniversiteler (`.edu.tr`) için e-posta doğrulamalı kayıt.
 - [x] **M3F:** **Öğrencidenn** marka dönüşümü, modern özel seçim kutuları, **PWA** (`manifest.webmanifest`, `sw.js`, `icon.svg`).
 
+### M3.5 — Yayın Öncesi Sertleştirme ✅
+- [x] **Seviye 1 Sahte Hesap Koruması:** `.edu.tr` alan adından otomatik üniversite tespiti, sayısal e-postadan öğrenci no çıkarımı, ad-soyad filtresi ve kayıt sonrası okul/kimlik kilidi.
+- [x] **Gelişmiş Yönetici Paneli:** Kullanıcı arama/filtreleme, bilgi düzenleme, aktif/pasif yapma, rol değiştirme, manuel e-posta onayı ve ilan durumu yönetimi.
+- [x] **Şifre & Üniversite Filtresi:** E-posta ile **Şifremi Unuttum / Şifre Sıfırla** (30 dk, tek kullanımlık token), **Profilim → Şifre Değiştir**, vitrinde **Üniversiteye Göre Filtreleme** ve **Sadece Kendi Üniversitem** kısayolu.
+
 ### M4 — Pilot Canlı Yayın ⏳
 - VPS (Docker + Caddy otomatik HTTPS) veya Azure yayını, gerçek SMTP sağlayıcısı (Brevo / Resend), medya depolama, günlük şifreli yedek + geri yükleme tatbikatı, Sentry hata izleme.
 

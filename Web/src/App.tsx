@@ -11,6 +11,8 @@ import { FavoritesPage } from './pages/FavoritesPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SellerProfilePage } from './pages/SellerProfilePage';
 import { OffersPage } from './pages/OffersPage';
@@ -36,6 +38,7 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/eposta-dogrula" element={<VerifyEmailPage />} />
+              <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
               <Route
                 path="*"
                 element={
@@ -111,6 +114,7 @@ export default function App() {
                       />
                       <Route path="/giris" element={<LoginPage />} />
                       <Route path="/kayit" element={<RegisterPage />} />
+                      <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
                     </Routes>
                   </AppShell>
                 }

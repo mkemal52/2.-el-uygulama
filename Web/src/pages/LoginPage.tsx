@@ -88,7 +88,15 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium">Şifre</label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-medium">Şifre</label>
+              <Link
+                to="/sifremi-unuttum"
+                className="text-xs font-medium text-[var(--primary)] hover:underline"
+              >
+                Şifremi unuttum
+              </Link>
+            </div>
             <Input
               type="password"
               value={sifre}

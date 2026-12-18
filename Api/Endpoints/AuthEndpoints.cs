@@ -221,6 +221,166 @@ public static class AuthEndpoints
             return Results.Ok(new MesajResponse("Oturum kapatıldı."));
         });
 
+        group.MapPost("/forgot-password", async (
+            SifreSifirlamaIstegiRequest request,
+            KullaniciDeposu kullaniciDeposu,
+            GuvenlikDeposu guvenlikDeposu,
+            EpostaAyarlari epostaAyarlari,
+            IEpostaGonderici epostaGonderici,
+            IWebHostEnvironment env,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            const string genelMesaj =
+                "Eğer bu e-posta adresiyle kayıtlı aktif bir hesap varsa şifre sıfırlama bağlantısı gönderildi.";
+
+            string? devLink = null;
+            int? hedefKullaniciId = null;
+
+            if (!string.IsNullOrWhiteSpace(request.Eposta))
+            {
+                var kullanici = await kullaniciDeposu.GirisBilgisiGetirAsync(request.Eposta.Trim(), iptal);
+                if (kullanici is not null && kullanici.AktifMi)
+                {
+                    hedefKullaniciId = kullanici.KullaniciId;
+                    string link = await OlusturVeSifreSifirlamaEpostasiGonderAsync(
+                        kullanici,
+                        guvenlikDeposu,
+                        epostaAyarlari,
+                        epostaGonderici,
+                        iptal);
+
+                    if (env.IsDevelopment() && !epostaGonderici.SmtpAktifMi)
+                        devLink = link;
+                }
+            }
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                hedefKullaniciId,
+                "SifreSifirlamaIstegi",
+                "Kullanici",
+                hedefKullaniciId?.ToString(),
+                true,
+                ApiHelpers.GetClientIp(http),
+                null,
+                iptal);
+
+            return Results.Ok(new { mesaj = genelMesaj, devSifirlamaUrl = devLink });
+        }).RequireRateLimiting("auth");
+
+        group.MapPost("/reset-password", async (
+            SifreSifirlaRequest request,
+            AuthPolitikasi politika,
+            GuvenlikDeposu guvenlikDeposu,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            if (http.User.Identity?.IsAuthenticated == true)
+                await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            if (string.IsNullOrWhiteSpace(request.Token))
+                return Results.Problem(detail: "Şifre sıfırlama kodu eksik.", statusCode: StatusCodes.Status400BadRequest);
+
+            if (string.IsNullOrWhiteSpace(request.YeniSifre) || request.YeniSifre.Length < politika.MinimumSifreUzunlugu)
+            {
+                return Results.Problem(
+                    detail: $"Yeni şifre en az {politika.MinimumSifreUzunlugu} karakter olmalıdır.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            string tokenHash = SifreHashleyici.TokenHashle(request.Token.Trim());
+            string yeniHash = SifreHashleyici.HashOlustur(request.YeniSifre);
+            var (basarili, mesaj) = await guvenlikDeposu.SifreSifirlaAsync(tokenHash, yeniHash, iptal);
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                null,
+                "SifreSifirlama",
+                "Kullanici",
+                null,
+                basarili,
+                ApiHelpers.GetClientIp(http),
+                basarili ? null : mesaj,
+                iptal);
+
+            if (!basarili)
+                return Results.Problem(detail: mesaj, statusCode: StatusCodes.Status400BadRequest);
+
+            return Results.Ok(new MesajResponse(mesaj));
+        }).RequireRateLimiting("auth");
+
+        group.MapPost("/change-password", async (
+            SifreDegistirRequest request,
+            ClaimsPrincipal user,
+            AuthPolitikasi politika,
+            KullaniciDeposu kullaniciDeposu,
+            GuvenlikDeposu guvenlikDeposu,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            if (string.IsNullOrWhiteSpace(request.MevcutSifre))
+                return Results.Problem(detail: "Mevcut şifrenizi giriniz.", statusCode: StatusCodes.Status400BadRequest);
+
+            if (string.IsNullOrWhiteSpace(request.YeniSifre) || request.YeniSifre.Length < politika.MinimumSifreUzunlugu)
+            {
+                return Results.Problem(
+                    detail: $"Yeni şifre en az {politika.MinimumSifreUzunlugu} karakter olmalıdır.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            if (string.Equals(request.MevcutSifre, request.YeniSifre, StringComparison.Ordinal))
+            {
+                return Results.Problem(
+                    detail: "Yeni şifre mevcut şifrenizle aynı olamaz.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var profil = await kullaniciDeposu.ProfilGetirAsync(kullaniciId.Value, iptal);
+            var girisRow = profil is not null
+                ? await kullaniciDeposu.GirisBilgisiGetirAsync(profil.Eposta, iptal)
+                : null;
+
+            if (girisRow is null || !girisRow.AktifMi)
+                return Results.Unauthorized();
+
+            if (!SifreHashleyici.Dogrula(request.MevcutSifre, girisRow.SifreHash))
+            {
+                await SafeAuditAsync(
+                    guvenlikDeposu,
+                    kullaniciId,
+                    "SifreDegistirme",
+                    "Kullanici",
+                    kullaniciId.Value.ToString(),
+                    false,
+                    ApiHelpers.GetClientIp(http),
+                    "Mevcut şifre hatalı.",
+                    iptal);
+
+                return Results.Problem(detail: "Mevcut şifre hatalı.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            string yeniHash = SifreHashleyici.HashOlustur(request.YeniSifre);
+            await guvenlikDeposu.SifreHashGuncelleAsync(kullaniciId.Value, yeniHash, iptal);
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                kullaniciId,
+                "SifreDegistirme",
+                "Kullanici",
+                kullaniciId.Value.ToString(),
+                true,
+                ApiHelpers.GetClientIp(http),
+                null,
+                iptal);
+
+            return Results.Ok(new MesajResponse("Şifren başarıyla değiştirildi."));
+        }).RequireAuthorization().RequireRateLimiting("auth");
+
         group.MapGet("/me", async (
             ClaimsPrincipal user,
             KullaniciDeposu kullaniciDeposu,
@@ -281,6 +441,49 @@ public static class AuthEndpoints
         await epostaGonderici.GonderAsync(
             kullanici.Eposta,
             "Öğrencidenn — Öğrenci E-postanı Doğrula",
+            html,
+            metin,
+            iptal);
+
+        return link;
+    }
+
+    private static async Task<string> OlusturVeSifreSifirlamaEpostasiGonderAsync(
+        Kullanici kullanici,
+        GuvenlikDeposu guvenlikDeposu,
+        EpostaAyarlari epostaAyarlari,
+        IEpostaGonderici epostaGonderici,
+        CancellationToken iptal)
+    {
+        string token = SifreHashleyici.RastgeleTokenUret();
+        string tokenHash = SifreHashleyici.TokenHashle(token);
+        await guvenlikDeposu.SifreSifirlamaTokeniOlusturAsync(kullanici.KullaniciId, tokenHash, 30, iptal);
+
+        string link = $"{epostaAyarlari.WebTabanUrl.TrimEnd('/')}/sifre-sifirla?token={Uri.EscapeDataString(token)}";
+        string guvenliAd = WebUtility.HtmlEncode(kullanici.AdSoyad);
+
+        string html = $"""
+            <div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
+              <h2 style="color:#7c3aed;margin:0 0 12px;">Öğrencidenn — Şifre Sıfırlama</h2>
+              <p>Merhaba <strong>{guvenliAd}</strong>,</p>
+              <p>Öğrencidenn hesabın için şifre sıfırlama talebi aldık. Yeni şifre belirlemek için aşağıdaki düğmeye tıkla:</p>
+              <p style="margin:24px 0;">
+                <a href="{link}" target="_blank" rel="noopener noreferrer" style="background:#7c3aed;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block;">
+                  Şifremi Sıfırla
+                </a>
+              </p>
+              <p style="font-size:12px;color:#6b7280;">Bu bağlantı 30 dakika geçerlidir ve tek kullanımlıktır. Talebi sen yapmadıysan bu e-postayı görmezden gelebilirsin.</p>
+            </div>
+            """;
+
+        string metin =
+            $"Merhaba {kullanici.AdSoyad},{Environment.NewLine}{Environment.NewLine}" +
+            $"Öğrencidenn şifreni sıfırlamak için şu bağlantıyı aç:{Environment.NewLine}{link}{Environment.NewLine}{Environment.NewLine}" +
+            "Bu bağlantı 30 dakika geçerlidir.";
+
+        await epostaGonderici.GonderAsync(
+            kullanici.Eposta,
+            "Öğrencidenn — Şifre Sıfırlama Bağlantısı",
             html,
             metin,
             iptal);

@@ -66,6 +66,7 @@ public sealed class Ilan
     public int KullaniciId { get; set; }
     public string SaticiAdSoyad { get; set; } = string.Empty;
     public string? SaticiOgrenciNo { get; set; }
+    public string SaticiUniversite { get; set; } = string.Empty;
     public string SaticiBolum { get; set; } = string.Empty;
     public int KategoriId { get; set; }
     public string KategoriAdi { get; set; } = string.Empty;
@@ -116,6 +117,7 @@ public sealed class IlanFiltreIstegi
     public string? UrunDurumu { get; set; }
     public decimal? MinFiyat { get; set; }
     public decimal? MaxFiyat { get; set; }
+    public string? Universite { get; set; }
     public string Siralama { get; set; } = IlanSiralamalari.Rastgele;
     public int? AktifKullaniciId { get; set; }
 }
