@@ -1,0 +1,76 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD tanimli olmali}
+      MSSQL_COLLATION: "Turkish_CI_AS"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mssql:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      Veritabani__BaglantiCumlesi: "Server=mssql,1433;Database=MakuPazarDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True;"
+      Cors__AllowedOrigins__0: "https://${DOMAIN}"
+      Auth__MinimumSifreUzunlugu: "8"
+      Auth__EpostaDogrulamaZorunlu: "true"
+      Auth__IzinVerilenEpostaAlanAdlari__0: ".edu.tr"
+      Auth__MaksimumBasarisizGiris: "5"
+      Auth__KilitDakika: "15"
+      Eposta__SmtpHost: ${SMTP_HOST:-}
+      Eposta__SmtpPort: ${SMTP_PORT:-587}
+      Eposta__KullaniciAdi: ${SMTP_USER:-}
+      Eposta__Sifre: ${SMTP_PASS:-}
+      Eposta__GonderenEposta: ${SMTP_FROM:-noreply@ogrencidenn.com}
+      Eposta__GonderenAd: "Öğrencidenn"
+      Eposta__SslKullan: "true"
+      Eposta__WebTabanUrl: "https://${DOMAIN}"
+      Medya__YuklemeKlasoru: "AppData/uploads"
+      Medya__MaksimumByte: "5242880"
+    volumes:
+      - ogrencidenn_uploads:/app/AppData/uploads
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN tanimli olmali}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  mssql_data:
+  ogrencidenn_uploads:
+  caddy_data:
+  caddy_config:

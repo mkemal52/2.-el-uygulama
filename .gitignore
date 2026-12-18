@@ -28,3 +28,4 @@ Mobile/dist/
 # API uploads & DB backups
 Api/AppData/
 *.bak
+backups/

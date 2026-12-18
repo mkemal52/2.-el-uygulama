@@ -1,0 +1,17 @@
+**/bin
+**/obj
+**/node_modules
+Web/dist
+.git
+.gitignore
+.env
+deploy/.env
+Api/appsettings.json
+Api/appsettings.*.json
+Api/AppData
+*.bak
+backups
+TestResults
+Forms
+Tests
+docs
