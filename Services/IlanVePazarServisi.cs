@@ -11,10 +11,12 @@ namespace MakuPazar.Core.Services;
 public sealed class IlanServisi
 {
     private readonly IlanDeposu _ilanDeposu;
+    private readonly IGorselDeposu _gorselDeposu;
 
-    public IlanServisi(IlanDeposu ilanDeposu)
+    public IlanServisi(IlanDeposu ilanDeposu, IGorselDeposu? gorselDeposu = null)
     {
         _ilanDeposu = ilanDeposu;
+        _gorselDeposu = gorselDeposu ?? new YerelDiskGorselDeposu();
     }
 
     public async Task<IslemSonucu<int>> IlanOlusturAsync(IlanOlusturIstegi istek, CancellationToken iptal = default)
@@ -45,7 +47,7 @@ public sealed class IlanServisi
 
         try
         {
-            string? kopyaFotoYolu = GorseliYerelDepoyaKopyala(istek.FotoYolu);
+            string? kopyaFotoYolu = _gorselDeposu.Kaydet(istek.FotoYolu);
             istek.FotoYolu = kopyaFotoYolu;
             int id = await _ilanDeposu.OlusturAsync(istek, iptal);
             return IslemSonucu<int>.Tamam(id, "İlan başarıyla yayınlandı.");
@@ -70,7 +72,7 @@ public sealed class IlanServisi
         try
         {
             if (!string.IsNullOrWhiteSpace(istek.FotoYolu))
-                istek.FotoYolu = GorseliYerelDepoyaKopyala(istek.FotoYolu);
+                istek.FotoYolu = _gorselDeposu.Kaydet(istek.FotoYolu);
 
             await _ilanDeposu.GuncelleAsync(istek, iptal);
             return IslemSonucu.Tamam("İlan güncellendi.");
@@ -104,34 +106,18 @@ public sealed class IlanServisi
     public Task<IReadOnlyList<Ilan>> FiltreleAsync(IlanFiltreIstegi filtre, CancellationToken iptal = default) =>
         _ilanDeposu.FiltreleAsync(filtre, iptal);
 
+    public Task<SayfaliSonuc<Ilan>> FiltreleSayfaliAsync(
+        IlanFiltreIstegi filtre,
+        int sayfa = 1,
+        int sayfaBoyutu = 20,
+        CancellationToken iptal = default) =>
+        _ilanDeposu.FiltreleSayfaliAsync(filtre, sayfa, sayfaBoyutu, iptal);
+
     public Task<Ilan?> DetayGetirAsync(int ilanId, bool goruntulenmeArtir = true, int? aktifKullaniciId = null, CancellationToken iptal = default) =>
         _ilanDeposu.DetayGetirAsync(ilanId, goruntulenmeArtir, aktifKullaniciId, iptal);
 
     public Task<IReadOnlyList<Ilan>> KullaniciIlanlariniListeleAsync(int kullaniciId, string durumGrubu = "Tumu", CancellationToken iptal = default) =>
         _ilanDeposu.KullaniciIlanlariniListeleAsync(kullaniciId, durumGrubu, iptal);
-
-    private static string? GorseliYerelDepoyaKopyala(string? kaynakYol)
-    {
-        if (string.IsNullOrWhiteSpace(kaynakYol) || !File.Exists(kaynakYol))
-            return null;
-
-        // Fotoğraflar bin/Resources altına değil, kullanıcıya ait kalıcı klasöre kopyalanır.
-        // Böylece proje yeniden derlenip bin temizlense bile ilan fotoğrafları kaybolmaz.
-        string klasor = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MakuPazar",
-            "IlanFotograflari");
-        Directory.CreateDirectory(klasor);
-
-        string uzanti = Path.GetExtension(kaynakYol);
-        string yeniAd = $"{Guid.NewGuid():N}{uzanti}";
-        string hedef = Path.Combine(klasor, yeniAd);
-
-        if (!string.Equals(Path.GetFullPath(kaynakYol), Path.GetFullPath(hedef), StringComparison.OrdinalIgnoreCase))
-            File.Copy(kaynakYol, hedef, overwrite: true);
-
-        return hedef;
-    }
 }
 
 /// <summary>
@@ -177,13 +163,13 @@ public sealed class TeklifVeEslesmeServisi
     {
         try
         {
-            string mesaj = await _depo.YanitlaAsync(
+            var (basarili, mesaj) = await _depo.YanitlaAsync(
                 teklifId,
                 islemYapanId,
                 kabulEt ? TeklifDurumlari.KabulEdildi : TeklifDurumlari.Reddedildi,
                 iptal);
 
-            return IslemSonucu.Tamam(mesaj);
+            return basarili ? IslemSonucu.Tamam(mesaj) : IslemSonucu.Hata(mesaj);
         }
         catch (SqlException ex)
         {
@@ -203,8 +189,8 @@ public sealed class TeklifVeEslesmeServisi
 
         try
         {
-            string mesaj = await _depo.KarsiTeklifAsync(teklifId, islemYapanId, yeniTutar, aciklama, iptal);
-            return IslemSonucu.Tamam(mesaj);
+            var (basarili, mesaj) = await _depo.KarsiTeklifAsync(teklifId, islemYapanId, yeniTutar, aciklama, iptal);
+            return basarili ? IslemSonucu.Tamam(mesaj) : IslemSonucu.Hata(mesaj);
         }
         catch (SqlException ex)
         {
@@ -249,7 +235,10 @@ public sealed class SiparisVeMesajServisi
     {
         try
         {
-            string mesaj = await _depo.SiparisOnaylaAsync(siparisId, kullaniciId, iptal);
+            var (basarili, mesaj) = await _depo.SiparisOnaylaAsync(siparisId, kullaniciId, iptal);
+            if (!basarili)
+                return IslemSonucu.Hata(string.IsNullOrWhiteSpace(mesaj) ? "Sipariş onaylanamadı." : mesaj);
+
             return IslemSonucu.Tamam(string.IsNullOrWhiteSpace(mesaj)
                 ? "Sipariş onayınız kaydedildi."
                 : mesaj);

@@ -1,0 +1,251 @@
+using System.Security.Claims;
+using MakuPazar.Api.Contracts;
+using MakuPazar.Api.Services;
+using MakuPazar.Core.Models;
+using MakuPazar.Core.Services;
+
+namespace MakuPazar.Api.Endpoints;
+
+public static class CatalogEndpoints
+{
+    public static void MapCatalogEndpoints(this RouteGroupBuilder apiV1)
+    {
+        apiV1.MapGet("/categories", async (
+            KategoriServisi kategoriServisi,
+            CancellationToken iptal) =>
+        {
+            var kategoriler = await kategoriServisi.AktifKategorileriGetirAsync(iptal);
+            var dto = kategoriler.Select(k => new KategoriDto(
+                k.KategoriId,
+                k.KategoriAdi,
+                k.Aciklama,
+                k.IkonKodu)).ToList();
+            return Results.Ok(dto);
+        });
+
+        var listings = apiV1.MapGroup("/listings");
+
+        listings.MapGet("/", async (
+            string? q,
+            int? kategoriId,
+            string? tur,
+            string? durum,
+            decimal? minFiyat,
+            decimal? maxFiyat,
+            string? siralama,
+            int? sayfa,
+            int? sayfaBoyutu,
+            ClaimsPrincipal user,
+            IlanServisi ilanServisi,
+            WebGorselServisi gorselServisi,
+            CancellationToken iptal) =>
+        {
+            var filtre = new IlanFiltreIstegi
+            {
+                AramaMetni = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
+                KategoriId = kategoriId,
+                IlanTuru = string.IsNullOrWhiteSpace(tur) ? null : tur.Trim(),
+                UrunDurumu = string.IsNullOrWhiteSpace(durum) ? null : durum.Trim(),
+                MinFiyat = minFiyat,
+                MaxFiyat = maxFiyat,
+                Siralama = string.IsNullOrWhiteSpace(siralama) ? IlanSiralamalari.EnYeni : siralama.Trim(),
+                AktifKullaniciId = user.GetKullaniciId()
+            };
+
+            var sonuc = await ilanServisi.FiltreleSayfaliAsync(
+                filtre,
+                sayfa ?? 1,
+                sayfaBoyutu ?? 12,
+                iptal);
+
+            var dto = new SayfaliResponse<IlanOzetDto>(
+                sonuc.Ogeler.Select(i => ApiHelpers.MapIlanOzet(i, gorselServisi)).ToList(),
+                sonuc.ToplamKayit,
+                sonuc.Sayfa,
+                sonuc.SayfaBoyutu,
+                sonuc.ToplamSayfa);
+
+            return Results.Ok(dto);
+        });
+
+        listings.MapGet("/{id:int}", async (
+            int id,
+            ClaimsPrincipal user,
+            IlanServisi ilanServisi,
+            WebGorselServisi gorselServisi,
+            CancellationToken iptal) =>
+        {
+            int? aktifKullaniciId = user.GetKullaniciId();
+            var ilan = await ilanServisi.DetayGetirAsync(
+                id,
+                goruntulenmeArtir: true,
+                aktifKullaniciId: aktifKullaniciId,
+                iptal: iptal);
+
+            if (ilan is null)
+                return Results.Problem(detail: "İlan bulunamadı.", statusCode: StatusCodes.Status404NotFound);
+
+            bool gizliDurum = string.Equals(ilan.IlanDurumu, IlanDurumlari.Pasif, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ilan.IlanDurumu, IlanDurumlari.Kaldirildi, StringComparison.OrdinalIgnoreCase);
+
+            if (gizliDurum)
+            {
+                bool sahibi = aktifKullaniciId == ilan.KullaniciId;
+                bool yonetici = string.Equals(user.GetRol(), KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase);
+                if (!sahibi && !yonetici)
+                    return Results.Problem(detail: "İlan bulunamadı.", statusCode: StatusCodes.Status404NotFound);
+            }
+
+            var fotograflar = ilan.Fotograflar
+                .Select(f => new { f.FotoId, Url = gorselServisi.UrlCevir(f.DosyaYolu), f.KapakMi })
+                .Where(f => !string.IsNullOrWhiteSpace(f.Url))
+                .Select(f => new IlanFotoDto(f.FotoId, f.Url!, f.KapakMi))
+                .ToList();
+
+            var dto = new IlanDetayDto(
+                ilan.IlanId,
+                ilan.KullaniciId,
+                ilan.SaticiAdSoyad,
+                ilan.SaticiBolum,
+                ilan.KategoriId,
+                ilan.KategoriAdi,
+                ilan.IlanTuru,
+                ilan.Baslik,
+                ilan.Aciklama,
+                ilan.Fiyat,
+                ilan.MaksimumButce,
+                ilan.UrunDurumu,
+                ilan.IlanDurumu,
+                ilan.GoruntulenmeSayisi,
+                ilan.OlusturmaTarihi,
+                ilan.GuncellemeTarihi,
+                gorselServisi.UrlCevir(ilan.KapakFotoYolu),
+                ilan.FavorideMi,
+                fotograflar);
+
+            return Results.Ok(dto);
+        });
+
+        listings.MapPost("/", async (
+            IlanOlusturRequest request,
+            ClaimsPrincipal user,
+            IlanServisi ilanServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await ilanServisi.IlanOlusturAsync(new IlanOlusturIstegi
+            {
+                KullaniciId = kullaniciId.Value,
+                KategoriId = request.KategoriId,
+                IlanTuru = request.IlanTuru,
+                Baslik = request.Baslik,
+                Aciklama = request.Aciklama,
+                Fiyat = request.Fiyat,
+                MaksimumButce = request.MaksimumButce,
+                UrunDurumu = request.UrunDurumu,
+                FotoYolu = request.FotoUrl
+            }, iptal);
+
+            if (!sonuc.Basarili)
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: StatusCodes.Status400BadRequest);
+
+            return Results.Created(
+                $"/api/v1/listings/{sonuc.Veri}",
+                new IlanOlusturResponse(sonuc.Veri, sonuc.Mesaj));
+        }).RequireAuthorization();
+
+        listings.MapPut("/{id:int}", async (
+            int id,
+            IlanGuncelleRequest request,
+            ClaimsPrincipal user,
+            IlanServisi ilanServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await ilanServisi.IlanGuncelleAsync(new IlanGuncelleIstegi
+            {
+                IlanId = id,
+                IslemYapanId = kullaniciId.Value,
+                KategoriId = request.KategoriId,
+                Baslik = request.Baslik,
+                Aciklama = request.Aciklama,
+                Fiyat = request.Fiyat,
+                MaksimumButce = request.MaksimumButce,
+                UrunDurumu = request.UrunDurumu,
+                IlanDurumu = request.IlanDurumu,
+                FotoYolu = request.FotoUrl
+            }, iptal);
+
+            if (!sonuc.Basarili)
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: HatadanStatusKodu(sonuc.Mesaj));
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        }).RequireAuthorization();
+
+        listings.MapDelete("/{id:int}", async (
+            int id,
+            ClaimsPrincipal user,
+            IlanServisi ilanServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await ilanServisi.IlanSilAsync(id, kullaniciId.Value, user.GetRol(), iptal);
+            if (!sonuc.Basarili)
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: HatadanStatusKodu(sonuc.Mesaj));
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        }).RequireAuthorization();
+
+        var favorites = apiV1.MapGroup("/favorites").RequireAuthorization();
+
+        favorites.MapGet("/", async (
+            ClaimsPrincipal user,
+            SiparisVeMesajServisi sosyalServisi,
+            WebGorselServisi gorselServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var liste = await sosyalServisi.FavorileriListeleAsync(kullaniciId.Value, iptal);
+            var dto = liste.Select(i => ApiHelpers.MapIlanOzet(i, gorselServisi)).ToList();
+            return Results.Ok(dto);
+        });
+
+        favorites.MapPost("/{ilanId:int}/toggle", async (
+            int ilanId,
+            ClaimsPrincipal user,
+            SiparisVeMesajServisi sosyalServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            bool favorideMi = await sosyalServisi.FavoriEkleCikarAsync(kullaniciId.Value, ilanId, iptal);
+            return Results.Ok(new FavoriToggleResponse(favorideMi));
+        });
+    }
+
+    private static int HatadanStatusKodu(string mesaj)
+    {
+        if (mesaj.Contains("bulunamadı", StringComparison.OrdinalIgnoreCase))
+            return StatusCodes.Status404NotFound;
+
+        if (mesaj.Contains("yetkiniz yok", StringComparison.OrdinalIgnoreCase) ||
+            mesaj.Contains("kendi ilanınızı", StringComparison.OrdinalIgnoreCase))
+            return StatusCodes.Status403Forbidden;
+
+        return StatusCodes.Status400BadRequest;
+    }
+}

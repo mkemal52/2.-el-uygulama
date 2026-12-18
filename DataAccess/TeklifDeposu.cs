@@ -28,7 +28,7 @@ public sealed class TeklifDeposu
             komut.Parameters.Add("@IlanId", SqlDbType.Int).Value = istek.IlanId;
             komut.Parameters.Add("@TeklifVerenId", SqlDbType.Int).Value = istek.TeklifVerenId;
             komut.Parameters.Add("@SunulanIlanId", SqlDbType.Int).Value = (object?)istek.SunulanIlanId ?? DBNull.Value;
-            komut.Parameters.Add("@TeklifTutari", SqlDbType.Decimal).Value = istek.TeklifTutari;
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@TeklifTutari", istek.TeklifTutari);
             komut.Parameters.Add("@Aciklama", SqlDbType.NVarChar, 500).Value = (object?)istek.Aciklama ?? DBNull.Value;
             komut.Parameters.Add("@TeslimNoktasi", SqlDbType.NVarChar, 150).Value = (object?)istek.TeslimNoktasi ?? DBNull.Value;
 
@@ -78,8 +78,8 @@ public sealed class TeklifDeposu
         return liste;
     }
 
-    // Teklifi kabul/red olarak yanıtlar; kabul edilirse SP içinde sipariş oluşur ve @SonucMesaji Output ile döner
-    public async Task<string> YanitlaAsync(int teklifId, int islemYapanId, string yeniDurum, CancellationToken iptal = default)
+    // Teklifi kabul/red olarak yanıtlar; kabul edilirse SP içinde sipariş oluşur ve @SonucMesaji/@Basarili Output ile döner
+    public async Task<(bool Basarili, string Mesaj)> YanitlaAsync(int teklifId, int islemYapanId, string yeniDurum, CancellationToken iptal = default)
     {
         return await _veritabani.TransactionIleCalistirAsync(async (baglanti, islem) =>
         {
@@ -92,14 +92,18 @@ public sealed class TeklifDeposu
 
             var mesaj = new SqlParameter("@SonucMesaji", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
             komut.Parameters.Add(mesaj);
+            var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+            komut.Parameters.Add(basariliParam);
 
             await komut.ExecuteNonQueryAsync(iptal);
-            return mesaj.Value is string s && s.Length > 0 ? s : "Teklif yanıtlandı.";
+            bool basarili = basariliParam.Value is true or 1;
+            string metin = mesaj.Value is string s && s.Length > 0 ? s : "Teklif yanıtlandı.";
+            return (basarili, metin);
         }, iptal);
     }
 
     // Pazarlık sürecinde yeni fiyatla karşı teklif gönderir ve sırayı karşı tarafa geçirir
-    public async Task<string> KarsiTeklifAsync(
+    public async Task<(bool Basarili, string Mesaj)> KarsiTeklifAsync(
         int teklifId,
         int islemYapanId,
         decimal yeniTutar,
@@ -113,14 +117,18 @@ public sealed class TeklifDeposu
 
             komut.Parameters.Add("@TeklifId", SqlDbType.Int).Value = teklifId;
             komut.Parameters.Add("@IslemYapanId", SqlDbType.Int).Value = islemYapanId;
-            komut.Parameters.Add("@YeniTutar", SqlDbType.Decimal).Value = yeniTutar;
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@YeniTutar", yeniTutar);
             komut.Parameters.Add("@Aciklama", SqlDbType.NVarChar, 500).Value = (object?)aciklama ?? DBNull.Value;
 
             var mesaj = new SqlParameter("@SonucMesaji", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
             komut.Parameters.Add(mesaj);
+            var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+            komut.Parameters.Add(basariliParam);
 
             await komut.ExecuteNonQueryAsync(iptal);
-            return mesaj.Value is string s && s.Length > 0 ? s : "Karşı teklif gönderildi.";
+            bool basarili = basariliParam.Value is true or 1;
+            string metin = mesaj.Value is string s && s.Length > 0 ? s : "Karşı teklif gönderildi.";
+            return (basarili, metin);
         }, iptal);
     }
 

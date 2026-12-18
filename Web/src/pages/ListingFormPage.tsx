@@ -1,0 +1,338 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Upload } from 'lucide-react';
+import {
+  ApiError,
+  categoriesApi,
+  listingsApi,
+  mediaApi,
+} from '../lib/api';
+import { Button, Card, Input, Select, Textarea } from '../components/ui';
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+export function ListingFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEdit = Boolean(id);
+  const ilanId = id ? Number(id) : 0;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [ilanTuru, setIlanTuru] = useState<'SATIS' | 'IHTIYAC'>('SATIS');
+  const [kategoriId, setKategoriId] = useState<string>('');
+  const [baslik, setBaslik] = useState('');
+  const [aciklama, setAciklama] = useState('');
+  const [tutar, setTutar] = useState('');
+  const [urunDurumu, setUrunDurumu] = useState('Iyi');
+  const [ilanDurumu, setIlanDurumu] = useState('Aktif');
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: categoriesApi.list,
+  });
+
+  const existingQuery = useQuery({
+    queryKey: ['listing', ilanId],
+    queryFn: () => listingsApi.get(ilanId),
+    enabled: isEdit && Number.isFinite(ilanId) && ilanId > 0,
+  });
+
+  useEffect(() => {
+    if (!isEdit && categoriesQuery.data?.length && !kategoriId) {
+      setKategoriId(String(categoriesQuery.data[0].kategoriId));
+    }
+  }, [isEdit, categoriesQuery.data, kategoriId]);
+
+  useEffect(() => {
+    if (isEdit && existingQuery.data) {
+      const d = existingQuery.data;
+      setIlanTuru(d.ilanTuru);
+      setKategoriId(String(d.kategoriId));
+      setBaslik(d.baslik);
+      setAciklama(d.aciklama);
+      setTutar(String(d.ilanTuru === 'SATIS' ? (d.fiyat ?? '') : (d.maksimumButce ?? '')));
+      setUrunDurumu(d.urunDurumu ?? 'Iyi');
+      setIlanDurumu(d.ilanDurumu);
+      setFotoUrl(d.kapakFotoUrl);
+    }
+  }, [isEdit, existingQuery.data]);
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setError(null);
+    if (file.size > MAX_FILE_BYTES) {
+      setError('Görsel boyutu en fazla 5 MB olabilir.');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const res = await mediaApi.upload(file);
+      setFotoUrl(res.url);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Görsel yüklenemedi.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const parsedTutar = Number(tutar);
+    if (!kategoriId) {
+      setError('Lütfen bir kategori seçin.');
+      return;
+    }
+    if (baslik.trim().length < 3) {
+      setError('İlan başlığı en az 3 karakter olmalıdır.');
+      return;
+    }
+    if (aciklama.trim().length < 5) {
+      setError('Açıklama en az 5 karakter olmalıdır.');
+      return;
+    }
+    if (!Number.isFinite(parsedTutar) || parsedTutar <= 0) {
+      setError('Lütfen 0’dan büyük geçerli bir tutar girin.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (isEdit) {
+        await listingsApi.update(ilanId, {
+          kategoriId: Number(kategoriId),
+          baslik: baslik.trim(),
+          aciklama: aciklama.trim(),
+          fiyat: ilanTuru === 'SATIS' ? parsedTutar : null,
+          maksimumButce: ilanTuru === 'IHTIYAC' ? parsedTutar : null,
+          urunDurumu: ilanTuru === 'SATIS' ? urunDurumu : null,
+          ilanDurumu,
+          fotoUrl,
+        });
+        await queryClient.invalidateQueries({ queryKey: ['listings'] });
+        await queryClient.invalidateQueries({ queryKey: ['listing', ilanId] });
+        navigate(`/ilan/${ilanId}`);
+      } else {
+        const res = await listingsApi.create({
+          kategoriId: Number(kategoriId),
+          ilanTuru,
+          baslik: baslik.trim(),
+          aciklama: aciklama.trim(),
+          fiyat: ilanTuru === 'SATIS' ? parsedTutar : null,
+          maksimumButce: ilanTuru === 'IHTIYAC' ? parsedTutar : null,
+          urunDurumu: ilanTuru === 'SATIS' ? urunDurumu : null,
+          fotoUrl,
+        });
+        await queryClient.invalidateQueries({ queryKey: ['listings'] });
+        navigate(`/ilan/${res.ilanId}`);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'İlan kaydedilemedi.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 space-y-5">
+      <Link
+        to={isEdit ? `/ilan/${ilanId}` : '/'}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)]"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Geri Dön
+      </Link>
+
+      <Card className="p-6 sm:p-8 space-y-6">
+        <div>
+          <h1 className="text-xl font-bold">
+            {isEdit ? 'İlanı Düzenle' : 'Yeni İlan Oluştur'}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Satmak istediğin ürünü veya kampüste aradığın bir ihtiyacı paylaş.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {!isEdit && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setIlanTuru('SATIS')}
+                className={`rounded-xl border py-2.5 text-sm font-medium cursor-pointer transition-colors ${
+                  ilanTuru === 'SATIS'
+                    ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--input)] text-[var(--muted)]'
+                }`}
+              >
+                Satış İlanı
+              </button>
+              <button
+                type="button"
+                onClick={() => setIlanTuru('IHTIYAC')}
+                className={`rounded-xl border py-2.5 text-sm font-medium cursor-pointer transition-colors ${
+                  ilanTuru === 'IHTIYAC'
+                    ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--input)] text-[var(--muted)]'
+                }`}
+              >
+                İhtiyaç İlanı
+              </button>
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium">Kategori</label>
+            <Select
+              value={kategoriId}
+              onChange={(e) => setKategoriId(e.target.value)}
+              required
+            >
+              {categoriesQuery.data?.map((k) => (
+                <option key={k.kategoriId} value={k.kategoriId}>
+                  {k.kategoriAdi}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium">İlan Başlığı</label>
+            <Input
+              value={baslik}
+              onChange={(e) => setBaslik(e.target.value)}
+              placeholder="Örn: Algoritma ve Veri Yapıları Ders Kitabı"
+              maxLength={150}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium">
+                {ilanTuru === 'SATIS' ? 'Fiyat (₺)' : 'Maksimum Bütçe (₺)'}
+              </label>
+              <Input
+                type="number"
+                step="0.01"
+                min="1"
+                value={tutar}
+                onChange={(e) => setTutar(e.target.value)}
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            {ilanTuru === 'SATIS' && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium">Ürün Durumu</label>
+                <Select
+                  value={urunDurumu}
+                  onChange={(e) => setUrunDurumu(e.target.value)}
+                >
+                  <option value="Sifir">Sıfır</option>
+                  <option value="YeniGibi">Yeni Gibi</option>
+                  <option value="Iyi">İyi</option>
+                  <option value="Orta">Orta</option>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          {isEdit && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium">İlan Durumu</label>
+              <Select
+                value={ilanDurumu}
+                onChange={(e) => setIlanDurumu(e.target.value)}
+              >
+                <option value="Aktif">Aktif</option>
+                <option value="Pasif">Pasif</option>
+                <option value="Satildi">Satıldı</option>
+              </Select>
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium">Açıklama</label>
+            <Textarea
+              rows={4}
+              value={aciklama}
+              onChange={(e) => setAciklama(e.target.value)}
+              placeholder="Ürünün durumu, teslim noktası (ör. İstiklal Yerleşkesi) veya detaylarını yaz..."
+              maxLength={2000}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium">
+              Ürün Fotoğrafı (JPG, PNG, WebP, GIF — en fazla 5 MB)
+            </label>
+            <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--input)] p-5 text-center cursor-pointer hover:border-[var(--primary)]/60">
+              <Upload className="h-6 w-6 text-[var(--primary)]" />
+              <span className="text-xs font-medium">
+                {uploading ? 'Yükleniyor...' : 'Fotoğraf seçmek için tıkla'}
+              </span>
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.gif"
+                onChange={handleFileChange}
+                className="hidden"
+                disabled={uploading}
+              />
+            </label>
+
+            {fotoUrl && (
+              <div className="mt-3 flex items-center gap-3">
+                <img
+                  src={fotoUrl}
+                  alt="Önizleme"
+                  className="h-20 w-24 rounded-xl border border-[var(--border)] object-cover"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFotoUrl(null)}
+                >
+                  Görseli Kaldır
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
+              {error}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Link to={isEdit ? `/ilan/${ilanId}` : '/'}>
+              <Button type="button" variant="outline">
+                İptal
+              </Button>
+            </Link>
+            <Button type="submit" disabled={submitting || uploading}>
+              {submitting
+                ? 'Kaydediliyor...'
+                : isEdit
+                ? 'Değişiklikleri Kaydet'
+                : 'İlanı Yayınla'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}

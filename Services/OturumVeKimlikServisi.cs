@@ -38,10 +38,17 @@ public sealed class KullaniciServisi
         new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
 
     private readonly KullaniciDeposu _kullaniciDeposu;
+    private readonly AuthPolitikasi _politika;
+    private readonly GuvenlikDeposu? _guvenlikDeposu;
 
-    public KullaniciServisi(KullaniciDeposu kullaniciDeposu)
+    public KullaniciServisi(
+        KullaniciDeposu kullaniciDeposu,
+        AuthPolitikasi? politika = null,
+        GuvenlikDeposu? guvenlikDeposu = null)
     {
         _kullaniciDeposu = kullaniciDeposu;
+        _politika = politika ?? new AuthPolitikasi();
+        _guvenlikDeposu = guvenlikDeposu;
     }
 
     public async Task<IslemSonucu<Kullanici>> KayitOlAsync(KullaniciKayitIstegi istek, CancellationToken iptal = default)
@@ -52,11 +59,23 @@ public sealed class KullaniciServisi
         if (string.IsNullOrWhiteSpace(istek.AdSoyad) || istek.AdSoyad.Trim().Length < 2)
             return IslemSonucu<Kullanici>.Hata("Ad soyad en az 2 karakter olmalıdır.");
 
-        if (string.IsNullOrWhiteSpace(istek.Eposta) || !EpostaDeseni.IsMatch(istek.Eposta.Trim()))
+        string temizEposta = istek.Eposta?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(temizEposta) || !EpostaDeseni.IsMatch(temizEposta))
             return IslemSonucu<Kullanici>.Hata("Lütfen geçerli bir e-posta adresi giriniz.");
 
-        if (string.IsNullOrWhiteSpace(istek.Sifre) || istek.Sifre.Length < 6)
-            return IslemSonucu<Kullanici>.Hata("Şifre en az 6 karakter olmalıdır.");
+        if (_politika.IzinVerilenEpostaAlanAdlari.Count > 0)
+        {
+            bool izinliAlan = _politika.IzinVerilenEpostaAlanAdlari.Any(alan =>
+                temizEposta.EndsWith($"@{alan.TrimStart('@').ToLowerInvariant()}", StringComparison.Ordinal));
+            if (!izinliAlan)
+            {
+                string alanlar = string.Join(", ", _politika.IzinVerilenEpostaAlanAdlari);
+                return IslemSonucu<Kullanici>.Hata($"Yalnızca izin verilen e-posta uzantıları kabul edilmektedir ({alanlar}).");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(istek.Sifre) || istek.Sifre.Length < _politika.MinimumSifreUzunlugu)
+            return IslemSonucu<Kullanici>.Hata($"Şifre en az {_politika.MinimumSifreUzunlugu} karakter olmalıdır.");
 
         if (string.IsNullOrWhiteSpace(istek.Universite))
             return IslemSonucu<Kullanici>.Hata("Üniversite bilgisi zorunludur.");
@@ -69,7 +88,7 @@ public sealed class KullaniciServisi
             OgrenciNo = istek.OgrenciNo.Trim(),
             DisSistemId = string.IsNullOrWhiteSpace(istek.DisSistemId) ? istek.OgrenciNo.Trim() : istek.DisSistemId.Trim(),
             AdSoyad = istek.AdSoyad.Trim(),
-            Eposta = istek.Eposta.Trim().ToLowerInvariant(),
+            Eposta = temizEposta,
             SifreHash = SifreHashleyici.HashOlustur(istek.Sifre),
             Universite = istek.Universite.Trim(),
             Bolum = istek.Bolum.Trim(),
@@ -98,8 +117,48 @@ public sealed class KullaniciServisi
             return IslemSonucu<Kullanici>.Hata("E-posta/öğrenci no ve şifre alanları zorunludur.");
 
         var kullanici = await _kullaniciDeposu.GirisBilgisiGetirAsync(epostaVeyaOgrenciNo.Trim(), iptal);
-        if (kullanici is null || !SifreHashleyici.Dogrula(sifre, kullanici.SifreHash))
+        if (kullanici is null)
+        {
+            SifreHashleyici.SahteDogrula(sifre);
             return IslemSonucu<Kullanici>.Hata("E-posta/öğrenci no veya şifre hatalı.");
+        }
+
+        KullaniciGuvenlikDurumu? durum = _guvenlikDeposu is not null
+            ? await _guvenlikDeposu.DurumGetirAsync(kullanici.KullaniciId, iptal)
+            : null;
+
+        if (durum?.KilitBitisTarihiUtc is DateTime kilitBitis && kilitBitis > DateTime.UtcNow)
+        {
+            return IslemSonucu<Kullanici>.Hata(
+                "Çok fazla hatalı giriş denemesi. Lütfen birkaç dakika sonra tekrar deneyin.");
+        }
+
+        if (!SifreHashleyici.Dogrula(sifre, kullanici.SifreHash))
+        {
+            if (_guvenlikDeposu is not null)
+            {
+                await _guvenlikDeposu.GirisBasarisizKaydetAsync(
+                    kullanici.KullaniciId,
+                    _politika.MaksimumBasarisizGiris,
+                    _politika.KilitDakika,
+                    iptal);
+            }
+            return IslemSonucu<Kullanici>.Hata("E-posta/öğrenci no veya şifre hatalı.");
+        }
+
+        if (_guvenlikDeposu is not null)
+        {
+            await _guvenlikDeposu.GirisBasariliKaydetAsync(kullanici.KullaniciId, iptal);
+
+            if (SifreHashleyici.GuncellenmeliMi(kullanici.SifreHash))
+            {
+                string yeniHash = SifreHashleyici.HashOlustur(sifre);
+                await _guvenlikDeposu.SifreHashGuncelleAsync(kullanici.KullaniciId, yeniHash, iptal);
+            }
+        }
+
+        if (_politika.EpostaDogrulamaZorunlu && durum is { EpostaDogrulandiMi: false })
+            return IslemSonucu<Kullanici>.Hata("Lütfen önce e-posta adresinizi doğrulayın.");
 
         kullanici.SifreHash = string.Empty;
         return IslemSonucu<Kullanici>.Tamam(kullanici, $"Hoş geldin, {kullanici.AdSoyad}!");

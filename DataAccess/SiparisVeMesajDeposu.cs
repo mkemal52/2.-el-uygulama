@@ -28,7 +28,7 @@ public sealed class SiparisVeMesajDeposu
             komut.Parameters.Add("@IlanId", SqlDbType.Int).Value = ilanId;
             komut.Parameters.Add("@AliciId", SqlDbType.Int).Value = aliciId;
             komut.Parameters.Add("@TeslimNoktasi", SqlDbType.NVarChar, 150).Value = teslimNoktasi;
-            komut.Parameters.Add("@AnlasilanTutar", SqlDbType.Decimal).Value = (object?)anlasilanTutar ?? DBNull.Value;
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@AnlasilanTutar", anlasilanTutar);
 
             var cikti = new SqlParameter("@YeniSiparisId", SqlDbType.Int) { Direction = ParameterDirection.Output };
             komut.Parameters.Add(cikti);
@@ -56,7 +56,7 @@ public sealed class SiparisVeMesajDeposu
     }
 
     // Alıcı veya satıcının karşılıklı sipariş onayını sp_SiparisOnayla ile kaydedip sonuç mesajını döndürür
-    public async Task<string> SiparisOnaylaAsync(int siparisId, int kullaniciId, CancellationToken iptal = default)
+    public async Task<(bool Basarili, string Mesaj)> SiparisOnaylaAsync(int siparisId, int kullaniciId, CancellationToken iptal = default)
     {
         return await _veritabani.TransactionIleCalistirAsync(async (baglanti, islem) =>
         {
@@ -67,9 +67,13 @@ public sealed class SiparisVeMesajDeposu
             komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
             var sonuc = new SqlParameter("@Sonuc", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
             komut.Parameters.Add(sonuc);
+            var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+            komut.Parameters.Add(basariliParam);
 
             await komut.ExecuteNonQueryAsync(iptal);
-            return sonuc.Value as string ?? string.Empty;
+            bool basarili = basariliParam.Value is true or 1;
+            string metin = sonuc.Value as string ?? string.Empty;
+            return (basarili, metin);
         }, iptal);
     }
 

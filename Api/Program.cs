@@ -1,0 +1,189 @@
+using System.Threading.RateLimiting;
+using MakuPazar.Api.Endpoints;
+using MakuPazar.Api.Services;
+using MakuPazar.Core.DataAccess;
+using MakuPazar.Core.Models;
+using MakuPazar.Core.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+var builder = WebApplication.CreateBuilder(args);
+
+string? baglantiCumlesi = builder.Configuration["Veritabani:BaglantiCumlesi"]
+    ?? Environment.GetEnvironmentVariable("MAKUPAZAR_BAGLANTI_CUMLESI");
+
+if (string.IsNullOrWhiteSpace(baglantiCumlesi))
+    baglantiCumlesi = YapilandirmaServisi.AyarlariYukle().Veritabani.BaglantiCumlesi;
+
+var authPolitikasi = builder.Configuration.GetSection("Auth").Get<AuthPolitikasi>() ?? new AuthPolitikasi();
+string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173"];
+
+builder.Services.AddSingleton(new VeritabaniBaglantisi(baglantiCumlesi));
+builder.Services.AddSingleton(authPolitikasi);
+builder.Services.AddSingleton<IGorselDeposu, DogrudanYolGorselDeposu>();
+builder.Services.AddSingleton<WebGorselServisi>();
+
+builder.Services.AddScoped<KullaniciDeposu>();
+builder.Services.AddScoped<KategoriDeposu>();
+builder.Services.AddScoped<IlanDeposu>();
+builder.Services.AddScoped<TeklifDeposu>();
+builder.Services.AddScoped<SiparisVeMesajDeposu>();
+builder.Services.AddScoped<RaporVeYonetimDeposu>();
+builder.Services.AddScoped<GuvenlikDeposu>();
+
+builder.Services.AddScoped<KullaniciServisi>();
+builder.Services.AddScoped<KategoriServisi>();
+builder.Services.AddScoped<IlanServisi>();
+builder.Services.AddScoped<TeklifVeEslesmeServisi>();
+builder.Services.AddScoped<SiparisVeMesajServisi>();
+builder.Services.AddScoped<RaporVeYonetimServisi>();
+
+builder.Services.AddProblemDetails();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "MakuPazar.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnRedirectToLogin = ctx =>
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            },
+            OnRedirectToAccessDenied = ctx =>
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("WebApp", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials();
+    });
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("api", http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("auth", http =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 3,
+                QueueLimit = 0
+            }));
+});
+
+var app = builder.Build();
+
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var feature = context.Features.Get<IExceptionHandlerFeature>();
+        if (feature?.Error is not null)
+        {
+            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("GlobalException");
+            logger.LogError(feature.Error, "İşlenmeyen API hatası: {Path}", context.Request.Path);
+        }
+
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "Sunucu hatası",
+            Detail = app.Environment.IsDevelopment()
+                ? feature?.Error.Message
+                : "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."
+        };
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(problem);
+    });
+});
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
+app.UseCors("WebApp");
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+// CSRF Guard: /api/* altındaki tüm yazma isteklerinde özel istemci başlığı zorunludur.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api") &&
+        (HttpMethods.IsPost(context.Request.Method) ||
+         HttpMethods.IsPut(context.Request.Method) ||
+         HttpMethods.IsPatch(context.Request.Method) ||
+         HttpMethods.IsDelete(context.Request.Method)))
+    {
+        if (!context.Request.Headers.TryGetValue("X-MakuPazar-Client", out var deger) ||
+            !string.Equals(deger.ToString(), "web", StringComparison.Ordinal))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Geçersiz istemci isteği",
+                Detail = "Güvenlik başlığı (X-MakuPazar-Client) eksik veya geçersiz."
+            });
+            return;
+        }
+    }
+
+    await next();
+});
+
+app.MapGet("/health", async (VeritabaniBaglantisi db, CancellationToken iptal) =>
+{
+    var (baglandi, _) = await db.BaglantiTestEtAsync(iptal);
+    return baglandi
+        ? Results.Ok(new { status = "ok" })
+        : Results.Json(new { status = "unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
+
+var apiV1 = app.MapGroup("/api/v1").RequireRateLimiting("api");
+apiV1.MapAuthEndpoints();
+apiV1.MapCatalogEndpoints();
+app.MapMediaEndpoints(apiV1);
+
+app.Run();

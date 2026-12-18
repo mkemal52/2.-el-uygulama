@@ -32,8 +32,8 @@ public sealed class IlanDeposu
             komut.Parameters.Add("@IlanTuru", SqlDbType.NVarChar, 20).Value = istek.IlanTuru;
             komut.Parameters.Add("@Baslik", SqlDbType.NVarChar, 150).Value = istek.Baslik;
             komut.Parameters.Add("@Aciklama", SqlDbType.NVarChar, 2000).Value = istek.Aciklama;
-            komut.Parameters.Add("@Fiyat", SqlDbType.Decimal).Value = (object?)istek.Fiyat ?? DBNull.Value;
-            komut.Parameters.Add("@MaksimumButce", SqlDbType.Decimal).Value = (object?)istek.MaksimumButce ?? DBNull.Value;
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@Fiyat", istek.Fiyat);
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MaksimumButce", istek.MaksimumButce);
             komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)istek.UrunDurumu ?? DBNull.Value;
             komut.Parameters.Add("@FotoYolu", SqlDbType.NVarChar, 500).Value = (object?)istek.FotoYolu ?? DBNull.Value;
 
@@ -59,8 +59,8 @@ public sealed class IlanDeposu
             komut.Parameters.Add("@KategoriId", SqlDbType.Int).Value = istek.KategoriId;
             komut.Parameters.Add("@Baslik", SqlDbType.NVarChar, 150).Value = istek.Baslik;
             komut.Parameters.Add("@Aciklama", SqlDbType.NVarChar, 2000).Value = istek.Aciklama;
-            komut.Parameters.Add("@Fiyat", SqlDbType.Decimal).Value = (object?)istek.Fiyat ?? DBNull.Value;
-            komut.Parameters.Add("@MaksimumButce", SqlDbType.Decimal).Value = (object?)istek.MaksimumButce ?? DBNull.Value;
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@Fiyat", istek.Fiyat);
+            VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MaksimumButce", istek.MaksimumButce);
             komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)istek.UrunDurumu ?? DBNull.Value;
             komut.Parameters.Add("@IlanDurumu", SqlDbType.NVarChar, 20).Value = istek.IlanDurumu;
             komut.Parameters.Add("@FotoYolu", SqlDbType.NVarChar, 500).Value = (object?)istek.FotoYolu ?? DBNull.Value;
@@ -99,8 +99,8 @@ public sealed class IlanDeposu
         komut.Parameters.Add("@KategoriId", SqlDbType.Int).Value = (object?)filtre.KategoriId ?? DBNull.Value;
         komut.Parameters.Add("@IlanTuru", SqlDbType.NVarChar, 20).Value = (object?)filtre.IlanTuru ?? DBNull.Value;
         komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)filtre.UrunDurumu ?? DBNull.Value;
-        komut.Parameters.Add("@MinFiyat", SqlDbType.Decimal).Value = (object?)filtre.MinFiyat ?? DBNull.Value;
-        komut.Parameters.Add("@MaxFiyat", SqlDbType.Decimal).Value = (object?)filtre.MaxFiyat ?? DBNull.Value;
+        VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MinFiyat", filtre.MinFiyat);
+        VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MaxFiyat", filtre.MaxFiyat);
         komut.Parameters.Add("@Siralama", SqlDbType.NVarChar, 30).Value = filtre.Siralama;
         komut.Parameters.Add("@AktifKullaniciId", SqlDbType.Int).Value = (object?)filtre.AktifKullaniciId ?? DBNull.Value;
 
@@ -111,6 +111,50 @@ public sealed class IlanDeposu
             sonuc.Add(OkuyucudanIlanOlustur(r));
         }
         return sonuc;
+    }
+
+    // Web API ve büyük listeler için OFFSET/FETCH ile sayfalanmış ilan sorgusu
+    public async Task<SayfaliSonuc<Ilan>> FiltreleSayfaliAsync(
+        IlanFiltreIstegi filtre,
+        int sayfa = 1,
+        int sayfaBoyutu = 20,
+        CancellationToken iptal = default)
+    {
+        int temizSayfa = Math.Max(1, sayfa);
+        int temizBoyut = Math.Clamp(sayfaBoyutu, 1, 50);
+        var ogeler = new List<Ilan>();
+        int toplamKayit = 0;
+
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(baglanti, "dbo.sp_IlanlariFiltreleSayfali");
+
+        komut.Parameters.Add("@AramaMetni", SqlDbType.NVarChar, 150).Value = (object?)filtre.AramaMetni ?? DBNull.Value;
+        komut.Parameters.Add("@KategoriId", SqlDbType.Int).Value = (object?)filtre.KategoriId ?? DBNull.Value;
+        komut.Parameters.Add("@IlanTuru", SqlDbType.NVarChar, 20).Value = (object?)filtre.IlanTuru ?? DBNull.Value;
+        komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)filtre.UrunDurumu ?? DBNull.Value;
+        VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MinFiyat", filtre.MinFiyat);
+        VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MaxFiyat", filtre.MaxFiyat);
+        komut.Parameters.Add("@Siralama", SqlDbType.NVarChar, 30).Value =
+            string.IsNullOrWhiteSpace(filtre.Siralama) ? IlanSiralamalari.EnYeni : filtre.Siralama;
+        komut.Parameters.Add("@AktifKullaniciId", SqlDbType.Int).Value = (object?)filtre.AktifKullaniciId ?? DBNull.Value;
+        komut.Parameters.Add("@Sayfa", SqlDbType.Int).Value = temizSayfa;
+        komut.Parameters.Add("@SayfaBoyutu", SqlDbType.Int).Value = temizBoyut;
+
+        await using var r = await komut.ExecuteReaderAsync(iptal);
+        while (await r.ReadAsync(iptal))
+        {
+            ogeler.Add(OkuyucudanIlanOlustur(r));
+            if (toplamKayit == 0)
+                toplamKayit = r.GetInt32(r.GetOrdinal("ToplamKayit"));
+        }
+
+        return new SayfaliSonuc<Ilan>
+        {
+            Ogeler = ogeler,
+            ToplamKayit = toplamKayit,
+            Sayfa = temizSayfa,
+            SayfaBoyutu = temizBoyut
+        };
     }
 
     // İlan detayını (1. SELECT) ve ilana ait fotoğrafları (2. SELECT - NextResultAsync) tek bağlantıda çeker

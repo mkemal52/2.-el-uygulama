@@ -15,3 +15,16 @@ appsettings.*.json
 # Kullanici yuklemeleri / gecici dosyalar
 Resources/Uploads/
 *.log
+
+# Web & Mobile
+node_modules/
+Web/dist/
+Mobile/dist/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+
+# API uploads & DB backups
+Api/AppData/
+*.bak

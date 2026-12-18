@@ -72,6 +72,24 @@ public sealed class VeritabaniBaglantisi
     }
 
     /// <summary>
+    /// <see cref="SqlDbType.Decimal"/> parametresini Precision/Scale belirterek ekler;
+    /// kuruşlu tutarların kesilmesini önler.
+    /// </summary>
+    public static SqlParameter DecimalParametreEkle(
+        SqlCommand komut,
+        string ad,
+        decimal? deger,
+        byte precision = 12,
+        byte scale = 2)
+    {
+        var parametre = komut.Parameters.Add(ad, SqlDbType.Decimal);
+        parametre.Precision = precision;
+        parametre.Scale = scale;
+        parametre.Value = (object?)deger ?? DBNull.Value;
+        return parametre;
+    }
+
+    /// <summary>
     /// Veritabanı yazma işlemlerini ACID (Atomiklik, Tutarlılık, Yalıtım, Kalıcılık) ilkesine uygun
     /// bir <see cref="SqlTransaction"/> bloğu içinde çalıştırır.
     /// İşlem başarılı olursa <c>Commit</c> ile kalıcı hale getirir; hata oluşursa <c>Rollback</c> ile tüm adımları geri alır.

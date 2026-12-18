@@ -1,0 +1,71 @@
+using MakuPazar.Core.DataAccess;
+using MakuPazar.Core.Models;
+using MakuPazar.Core.Services;
+using Xunit;
+
+namespace MakuPazar.Tests;
+
+/// <summary>
+/// M1-M2 güvenlik sertleştirmesi, görsel yolu doğrulama ve Stored Procedure
+/// @Basarili dönüş davranışını doğrulayan testler.
+/// </summary>
+public sealed class GuvenlikVeMigrasyonTestleri
+{
+    private static VeritabaniBaglantisi BaglantiOlustur()
+    {
+        var ayarlar = YapilandirmaServisi.AyarlariYukle();
+        return new VeritabaniBaglantisi(ayarlar.Veritabani.BaglantiCumlesi);
+    }
+
+    [Fact]
+    public void SifreHashleyici_600kVarsayilanVeEskiHashYukseltmeKontrolu()
+    {
+        const string sifre = "MakuPazar2026!Guvenli";
+        string yeniHash = SifreHashleyici.HashOlustur(sifre);
+
+        Assert.StartsWith("PBKDF2$600000$", yeniHash);
+        Assert.False(SifreHashleyici.GuncellenmeliMi(yeniHash));
+        Assert.True(SifreHashleyici.Dogrula(sifre, yeniHash));
+
+        // 100.000 turlu eski format örneği üret (aynı salt/tuz yapısıyla PBKDF2$100000$...)
+        byte[] tuz = new byte[16];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(tuz);
+        byte[] eskiBytes = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(
+            sifre, tuz, 100_000, System.Security.Cryptography.HashAlgorithmName.SHA256, 32);
+        string eskiHash = $"PBKDF2$100000${Convert.ToBase64String(tuz)}${Convert.ToBase64String(eskiBytes)}";
+
+        Assert.True(SifreHashleyici.GuncellenmeliMi(eskiHash));
+        Assert.True(SifreHashleyici.Dogrula(sifre, eskiHash));
+    }
+
+    [Fact]
+    public void DogrudanYolGorselDeposu_YalnizcaGuvenliMediaYollariniKabulEder()
+    {
+        IGorselDeposu depo = new DogrudanYolGorselDeposu();
+
+        Assert.Equal("/media/uploads/abc.jpg", depo.Kaydet("/media/uploads/abc.jpg"));
+        Assert.Null(depo.Kaydet(@"C:\Windows\win.ini"));
+        Assert.Null(depo.Kaydet("/media/../secret.txt"));
+        Assert.Null(depo.Kaydet(""));
+    }
+
+    [Fact]
+    public async Task TeklifYanitla_VarOlmayanTeklif_BasarisizDonmeli()
+    {
+        var depo = new TeklifDeposu(BaglantiOlustur());
+        var (basarili, mesaj) = await depo.YanitlaAsync(-999, 1, TeklifDurumlari.KabulEdildi);
+
+        Assert.False(basarili);
+        Assert.False(string.IsNullOrWhiteSpace(mesaj));
+    }
+
+    [Fact]
+    public async Task SiparisOnayla_VarOlmayanSiparis_BasarisizDonmeli()
+    {
+        var depo = new SiparisVeMesajDeposu(BaglantiOlustur());
+        var (basarili, mesaj) = await depo.SiparisOnaylaAsync(-999, 1);
+
+        Assert.False(basarili);
+        Assert.False(string.IsNullOrWhiteSpace(mesaj));
+    }
+}

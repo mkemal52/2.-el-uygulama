@@ -11,8 +11,11 @@ public static class SifreHashleyici
 {
     private const int TuzBoyutu = 16;
     private const int AnahtarBoyutu = 32;
-    private const int IterasyonSayisi = 100_000;
+    private const int IterasyonSayisi = 600_000;
     private const string OnEk = "PBKDF2";
+
+    private static readonly Lazy<string> SahteHash =
+        new(() => HashOlustur("MakuPazar_Timing_Guard_Not_A_Password!"));
 
     /// <summary>Verilen düz metin şifre için rastgele tuz üreterek PBKDF2-SHA256 özeti oluşturur.</summary>
     public static string HashOlustur(string sifre)
@@ -65,5 +68,25 @@ public static class SifreHashleyici
             beklenenHash.Length);
 
         return CryptographicOperations.FixedTimeEquals(hesaplananHash, beklenenHash);
+    }
+
+    /// <summary>Kayıtlı hash güncel iterasyon sayısının altındaysa başarılı giriş sonrası yükseltme gerektiğini belirtir.</summary>
+    public static bool GuncellenmeliMi(string? kayitliHash)
+    {
+        if (string.IsNullOrWhiteSpace(kayitliHash))
+            return false;
+
+        var parcalar = kayitliHash.Split('$');
+        if (parcalar.Length != 4 || parcalar[0] != OnEk)
+            return false;
+
+        return int.TryParse(parcalar[1], out int iterasyon) && iterasyon < IterasyonSayisi;
+    }
+
+    /// <summary>Kullanıcı bulunamadığında zamanlama farkını azaltmak için sahte doğrulama çalıştırır.</summary>
+    public static void SahteDogrula(string sifre)
+    {
+        if (!string.IsNullOrEmpty(sifre))
+            _ = Dogrula(sifre, SahteHash.Value);
     }
 }
