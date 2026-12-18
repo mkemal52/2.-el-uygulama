@@ -34,81 +34,88 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <AppShell>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/ilan/:id" element={<ListingDetailPage />} />
-                <Route path="/satici/:id" element={<SellerProfilePage />} />
-                <Route path="/siralama" element={<LeaderboardPage />} />
-                <Route
-                  path="/ilan-ver"
-                  element={
-                    <ProtectedRoute>
-                      <ListingFormPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/ilan/:id/duzenle"
-                  element={
-                    <ProtectedRoute>
-                      <ListingFormPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/mesajlar"
-                  element={
-                    <ProtectedRoute>
-                      <MessagesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/siparisler"
-                  element={
-                    <ProtectedRoute>
-                      <OrdersPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/teklifler"
-                  element={
-                    <ProtectedRoute>
-                      <OffersPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/favoriler"
-                  element={
-                    <ProtectedRoute>
-                      <FavoritesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profil"
-                  element={
-                    <ProtectedRoute>
-                      <ProfilePage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/yonetim"
-                  element={
-                    <ProtectedRoute>
-                      <AdminPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="/giris" element={<LoginPage />} />
-                <Route path="/kayit" element={<RegisterPage />} />
-                <Route path="/eposta-dogrula" element={<VerifyEmailPage />} />
-              </Routes>
-            </AppShell>
+            <Routes>
+              <Route path="/eposta-dogrula" element={<VerifyEmailPage />} />
+              <Route
+                path="*"
+                element={
+                  <AppShell>
+                    <Routes>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/ilan/:id" element={<ListingDetailPage />} />
+                      <Route path="/satici/:id" element={<SellerProfilePage />} />
+                      <Route path="/siralama" element={<LeaderboardPage />} />
+                      <Route
+                        path="/ilan-ver"
+                        element={
+                          <ProtectedRoute>
+                            <ListingFormPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/ilan/:id/duzenle"
+                        element={
+                          <ProtectedRoute>
+                            <ListingFormPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/mesajlar"
+                        element={
+                          <ProtectedRoute>
+                            <MessagesPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/siparisler"
+                        element={
+                          <ProtectedRoute>
+                            <OrdersPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/teklifler"
+                        element={
+                          <ProtectedRoute>
+                            <OffersPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/favoriler"
+                        element={
+                          <ProtectedRoute>
+                            <FavoritesPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/profil"
+                        element={
+                          <ProtectedRoute>
+                            <ProfilePage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/yonetim"
+                        element={
+                          <ProtectedRoute>
+                            <AdminPage />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route path="/giris" element={<LoginPage />} />
+                      <Route path="/kayit" element={<RegisterPage />} />
+                    </Routes>
+                  </AppShell>
+                }
+              />
+            </Routes>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

@@ -113,6 +113,9 @@ public static class AuthEndpoints
             HttpContext http,
             CancellationToken iptal) =>
         {
+            if (http.User.Identity?.IsAuthenticated == true)
+                await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
             if (string.IsNullOrWhiteSpace(request.Token))
                 return Results.Problem(detail: "Doğrulama kodu eksik.", statusCode: StatusCodes.Status400BadRequest);
 
@@ -262,7 +265,7 @@ public static class AuthEndpoints
               <p>Merhaba <strong>{guvenliAd}</strong>,</p>
               <p>Öğrencidenn hesabını aktifleştirmek için aşağıdaki düğmeye tıkla:</p>
               <p style="margin:24px 0;">
-                <a href="{link}" style="background:#7c3aed;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block;">
+                <a href="{link}" target="_blank" rel="noopener noreferrer" style="background:#7c3aed;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block;">
                   E-posta Adresimi Doğrula
                 </a>
               </p>

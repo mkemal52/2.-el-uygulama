@@ -1,6 +1,11 @@
 USE MakuPazarDB;
 GO
 
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
 -- 1. Yönetici kullanıcı listesi (SifreHash HARİÇ)
 CREATE OR ALTER PROCEDURE dbo.sp_YoneticiKullaniciListesi
 AS
