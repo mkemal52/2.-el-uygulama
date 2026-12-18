@@ -9,7 +9,8 @@ export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const token = searchParams.get('token')?.trim() ?? '';
-  const startedRef = useRef(false);
+  const startedTokenRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
 
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>(() =>
     token ? 'loading' : 'error'
@@ -24,28 +25,33 @@ export function VerifyEmailPage() {
   const [devUrl, setDevUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token || startedRef.current) return;
-    startedRef.current = true;
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
-    let cancelled = false;
+  useEffect(() => {
+    if (!token || startedTokenRef.current === token) return;
+    startedTokenRef.current = token;
+
     (async () => {
       try {
         await authApi.logout();
       } catch {
         // Oturum kapalıysa sessizce devam et.
       }
-      if (cancelled) return;
 
       queryClient.setQueryData(['auth', 'me'], null);
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'categories' });
 
       try {
         const res = await authApi.verifyEmail(token);
-        if (cancelled) return;
+        if (!isMountedRef.current) return;
         setStatus('success');
         setMessage(res.mesaj);
       } catch (err) {
-        if (cancelled) return;
+        if (!isMountedRef.current) return;
         setStatus('error');
         setMessage(
           err instanceof ApiError
@@ -54,10 +60,6 @@ export function VerifyEmailPage() {
         );
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [token, queryClient]);
 
   const handleResend = async (e: FormEvent) => {
