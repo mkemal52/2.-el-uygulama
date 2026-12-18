@@ -164,6 +164,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate('/');
   };
 
+  const bildirimHedefi = (tur: string): string => {
+    switch (tur) {
+      case 'Mesaj':
+        return '/mesajlar';
+      case 'Siparis':
+        return '/siparisler';
+      case 'Teklif':
+        return '/teklifler';
+      case 'Eslesme':
+        return '/teklifler?sekme=eslesmeler';
+      default:
+        return '/';
+    }
+  };
+
   const renderThemeIcon = (mod: TemaModu, aktif: boolean) => {
     if (mod === 'koyu') {
       return <Moon className={`h-3.5 w-3.5 ${aktif ? '' : 'text-[#6366f1]'}`} />;
@@ -508,7 +523,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </button>
 
                     {notifOpen && (
-                      <div className="animate-dropdown-in absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl sm:w-96">
+                      <div className="animate-dropdown-in absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl sm:w-96">
                         <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold">Bildirimler</span>
@@ -537,32 +552,37 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 type="button"
                                 onClick={() => {
                                   if (!b.okunduMu) markReadMutation.mutate(b.bildirimId);
+                                  setNotifOpen(false);
+                                  navigate(bildirimHedefi(b.bildirimTuru));
                                 }}
-                                className={`w-full px-4 py-3 text-left transition-colors ${
+                                className={`flex w-full items-center gap-2 px-4 py-3 text-left transition-colors cursor-pointer ${
                                   !b.okunduMu
-                                    ? 'bg-[var(--primary-soft)]/60 hover:bg-[var(--primary-soft)] cursor-pointer'
+                                    ? 'bg-[var(--primary-soft)]/60 hover:bg-[var(--primary-soft)]'
                                     : 'hover:bg-[var(--surface-alt)]'
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    {!b.okunduMu && (
-                                      <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--primary)]" />
-                                    )}
-                                    <span className="truncate text-xs font-bold">
-                                      {b.baslik}
-                                    </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      {!b.okunduMu && (
+                                        <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--primary)]" />
+                                      )}
+                                      <span className="truncate text-xs font-bold">
+                                        {b.baslik}
+                                      </span>
+                                    </div>
+                                    <Badge variant={!b.okunduMu ? 'primary' : 'default'}>
+                                      {b.bildirimTuru}
+                                    </Badge>
                                   </div>
-                                  <Badge variant={!b.okunduMu ? 'primary' : 'default'}>
-                                    {b.bildirimTuru}
-                                  </Badge>
+                                  <p className="mt-1 text-xs leading-relaxed text-[var(--text)]/90">
+                                    {b.mesaj}
+                                  </p>
+                                  <p className="mt-1 text-[10px] text-[var(--muted)]">
+                                    {formatTurkishDateTime(b.olusturmaTarihi)}
+                                  </p>
                                 </div>
-                                <p className="mt-1 text-xs leading-relaxed text-[var(--text)]/90">
-                                  {b.mesaj}
-                                </p>
-                                <p className="mt-1 text-[10px] text-[var(--muted)]">
-                                  {formatTurkishDateTime(b.olusturmaTarihi)}
-                                </p>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" />
                               </button>
                             ))
                           ) : (

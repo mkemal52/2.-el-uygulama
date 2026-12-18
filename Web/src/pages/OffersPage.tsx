@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, Handshake, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -16,8 +16,17 @@ import { Badge, Button, Card, Input, Skeleton, Textarea } from '../components/ui
 export function OffersPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState<'teklifler' | 'eslesmeler'>('teklifler');
+  const [tab, setTab] = useState<'teklifler' | 'eslesmeler'>(() =>
+    searchParams.get('sekme') === 'eslesmeler' ? 'eslesmeler' : 'teklifler'
+  );
+
+  useEffect(() => {
+    const sekme = searchParams.get('sekme');
+    if (sekme === 'eslesmeler') setTab('eslesmeler');
+    else if (sekme === 'teklifler') setTab('teklifler');
+  }, [searchParams]);
   const [counterOffer, setCounterOffer] = useState<TeklifDto | null>(null);
   const [yeniTutar, setYeniTutar] = useState('');
   const [aciklama, setAciklama] = useState('');

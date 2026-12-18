@@ -8,6 +8,7 @@ import {
   listingsApi,
   mediaApi,
 } from '../lib/api';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import { Button, Card, Input, Select, Textarea } from '../components/ui';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -64,17 +65,18 @@ export function ListingFormPage() {
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     setError(null);
-    if (file.size > MAX_FILE_BYTES) {
-      setError('Görsel boyutu en fazla 5 MB olabilir.');
-      return;
-    }
-
     setUploading(true);
     try {
-      const res = await mediaApi.upload(file);
+      const hazirDosya = await prepareImageForUpload(file, 1400, 0.84);
+      if (hazirDosya.size > MAX_FILE_BYTES) {
+        setError('Görsel boyutu en fazla 5 MB olabilir.');
+        return;
+      }
+      const res = await mediaApi.upload(hazirDosya);
       setFotoUrl(res.url);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Görsel yüklenemedi.');
@@ -285,7 +287,7 @@ export function ListingFormPage() {
               </span>
               <input
                 type="file"
-                accept=".jpg,.jpeg,.png,.webp,.gif"
+                accept="image/*"
                 onChange={handleFileChange}
                 className="hidden"
                 disabled={uploading}

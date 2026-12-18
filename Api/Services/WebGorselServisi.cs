@@ -84,20 +84,19 @@ public sealed class WebGorselServisi
             return (false, null, $"Dosya boyutu en fazla {mb} MB olabilir.");
         }
 
-        string uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
-        if (!IzinliUzantilar.ContainsKey(uzanti))
-            return (false, null, "Yalnızca JPG, PNG, WebP ve GIF görseller desteklenir.");
-
         byte[] baslik = new byte[12];
+        int okunan;
         await using (var okumaAkisi = dosya.OpenReadStream())
         {
-            int okunan = await okumaAkisi.ReadAsync(baslik.AsMemory(0, baslik.Length), iptal);
-            if (!GecerliGorselImzasiMi(uzanti, baslik.AsSpan(0, okunan)))
-                return (false, null, "Dosya içeriği seçilen görsel formatıyla uyuşmuyor.");
+            okunan = await okumaAkisi.ReadAsync(baslik.AsMemory(0, baslik.Length), iptal);
         }
 
+        string? gercekUzanti = GorselImzasindanUzantiBul(baslik.AsSpan(0, okunan));
+        if (gercekUzanti is null)
+            return (false, null, "Yalnızca JPG, PNG, WebP ve GIF görseller desteklenir.");
+
         Directory.CreateDirectory(_yuklemeKlasoru);
-        string yeniAd = $"{Guid.NewGuid():N}{uzanti}";
+        string yeniAd = $"{Guid.NewGuid():N}{gercekUzanti}";
         string hedefYol = Path.Combine(_yuklemeKlasoru, yeniAd);
 
         await using (var hedefAkis = File.Create(hedefYol))
@@ -138,17 +137,22 @@ public sealed class WebGorselServisi
         return true;
     }
 
-    private static bool GecerliGorselImzasiMi(string uzanti, ReadOnlySpan<byte> bas)
+    private static string? GorselImzasindanUzantiBul(ReadOnlySpan<byte> bas)
     {
-        return uzanti switch
-        {
-            ".jpg" or ".jpeg" => bas.Length >= 3 && bas[0] == 0xFF && bas[1] == 0xD8 && bas[2] == 0xFF,
-            ".png" => bas.Length >= 8 && bas[0] == 0x89 && bas[1] == 0x50 && bas[2] == 0x4E && bas[3] == 0x47
-                                      && bas[4] == 0x0D && bas[5] == 0x0A && bas[6] == 0x1A && bas[7] == 0x0A,
-            ".gif" => bas.Length >= 4 && bas[0] == (byte)'G' && bas[1] == (byte)'I' && bas[2] == (byte)'F' && bas[3] == (byte)'8',
-            ".webp" => bas.Length >= 12 && bas[0] == (byte)'R' && bas[1] == (byte)'I' && bas[2] == (byte)'F' && bas[3] == (byte)'F'
-                                        && bas[8] == (byte)'W' && bas[9] == (byte)'E' && bas[10] == (byte)'B' && bas[11] == (byte)'P',
-            _ => false
-        };
+        if (bas.Length >= 3 && bas[0] == 0xFF && bas[1] == 0xD8 && bas[2] == 0xFF)
+            return ".jpg";
+
+        if (bas.Length >= 8 && bas[0] == 0x89 && bas[1] == 0x50 && bas[2] == 0x4E && bas[3] == 0x47
+                            && bas[4] == 0x0D && bas[5] == 0x0A && bas[6] == 0x1A && bas[7] == 0x0A)
+            return ".png";
+
+        if (bas.Length >= 4 && bas[0] == (byte)'G' && bas[1] == (byte)'I' && bas[2] == (byte)'F' && bas[3] == (byte)'8')
+            return ".gif";
+
+        if (bas.Length >= 12 && bas[0] == (byte)'R' && bas[1] == (byte)'I' && bas[2] == (byte)'F' && bas[3] == (byte)'F'
+                             && bas[8] == (byte)'W' && bas[9] == (byte)'E' && bas[10] == (byte)'B' && bas[11] == (byte)'P')
+            return ".webp";
+
+        return null;
     }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, KeyRound, Lock, Star, Upload, User } from 'lucide-react';
+import { Award, Camera, CheckCircle2, KeyRound, Lock, Star, Upload, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
@@ -10,6 +10,7 @@ import {
   profileApi,
   sellersApi,
 } from '../lib/api';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import { ListingCard } from '../components/ListingCard';
 import { Badge, Button, Card, Input, Skeleton } from '../components/ui';
 
@@ -70,12 +71,26 @@ export function ProfilePage() {
 
   const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = '';
+    if (!file || !user) return;
     setFeedback(null);
     setUploading(true);
     try {
-      const res = await mediaApi.upload(file);
+      const hazirDosya = await prepareImageForUpload(file, 640, 0.85);
+      const res = await mediaApi.upload(hazirDosya);
       setProfilFotoUrl(res.url);
+
+      // Telefonda tek dokunuşla güncellenmesi için profil fotoğrafını anında kaydet
+      await profileApi.update({
+        adSoyad: user.adSoyad,
+        ogrenciNo: user.ogrenciNo,
+        universite: user.universite,
+        bolum: user.bolum,
+        profilFotoUrl: res.url,
+      });
+      await refreshUser();
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+      setFeedback({ type: 'ok', text: 'Profil fotoğrafın güncellendi.' });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -125,13 +140,28 @@ export function ProfilePage() {
       <Card className="p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--primary)]/15 flex items-center justify-center text-[var(--primary)]">
-              {profilFotoUrl ? (
-                <img src={profilFotoUrl} alt={user.adSoyad} className="h-full w-full object-cover" />
-              ) : (
-                <User className="h-8 w-8" />
-              )}
-            </div>
+            <label
+              className="relative h-16 w-16 shrink-0 cursor-pointer group"
+              title="Profil fotoğrafını değiştir"
+            >
+              <div className="h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--primary)]/15 flex items-center justify-center text-[var(--primary)]">
+                {profilFotoUrl ? (
+                  <img src={profilFotoUrl} alt={user.adSoyad} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-8 w-8" />
+                )}
+              </div>
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--surface)] bg-[var(--primary)] text-white shadow-sm">
+                <Camera className="h-3 w-3" />
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+                disabled={uploading}
+              />
+            </label>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold">{user.adSoyad}</h1>
@@ -172,6 +202,19 @@ export function ProfilePage() {
         </div>
       </Card>
 
+      {feedback && (
+        <div
+          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+            feedback.type === 'ok'
+              ? 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]'
+              : 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]'
+          }`}
+        >
+          {feedback.type === 'ok' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+          {feedback.text}
+        </div>
+      )}
+
       {/* Profili Düzenle */}
       <Card className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -186,7 +229,7 @@ export function ProfilePage() {
             {uploading ? 'Yükleniyor...' : 'Fotoğraf Değiştir'}
             <input
               type="file"
-              accept=".jpg,.jpeg,.png,.webp,.gif"
+              accept="image/*"
               onChange={handlePhotoUpload}
               className="hidden"
               disabled={uploading}
@@ -254,31 +297,13 @@ export function ProfilePage() {
             />
           </div>
 
-          {feedback && (
-            <div
-              className={`sm:col-span-2 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
-                feedback.type === 'ok'
-                  ? 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]'
-                  : 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]'
-              }`}
-            >
-              {feedback.type === 'ok' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-              {feedback.text}
+          {isAdmin && (
+            <div className="sm:col-span-2 flex justify-end">
+              <Button type="submit" disabled={saving || uploading}>
+                {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+              </Button>
             </div>
           )}
-
-          <div className="sm:col-span-2 flex justify-end">
-            <Button
-              type="submit"
-              disabled={saving || uploading || (!isAdmin && profilFotoUrl === user.profilFotoUrl)}
-            >
-              {saving
-                ? 'Kaydediliyor...'
-                : isAdmin
-                  ? 'Değişiklikleri Kaydet'
-                  : 'Fotoğrafı Kaydet'}
-            </Button>
-          </div>
         </form>
       </Card>
 
