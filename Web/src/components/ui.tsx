@@ -1,12 +1,22 @@
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ChangeEvent,
+  type HTMLAttributes,
+  type InputHTMLAttributes,
+  type OptionHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type {
-  ButtonHTMLAttributes,
-  HTMLAttributes,
-  InputHTMLAttributes,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -46,7 +56,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+        'inline-flex items-center justify-center gap-2 font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/50',
         variants[variant],
         sizes[size],
         className
@@ -60,7 +70,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--input)] px-3.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]',
+        'w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--input)] px-3.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-all focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25',
         className
       )}
       {...props}
@@ -68,15 +78,137 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   );
 }
 
-export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+interface ParsedOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+function extractOptions(children: ReactNode): ParsedOption[] {
+  const result: ParsedOption[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement<OptionHTMLAttributes<HTMLOptionElement>>(child)) return;
+    if (child.type === 'option') {
+      const rawVal = child.props.value;
+      const label =
+        typeof child.props.children === 'string' || typeof child.props.children === 'number'
+          ? String(child.props.children)
+          : Children.toArray(child.props.children).join('');
+      result.push({
+        value: rawVal !== undefined ? String(rawVal) : label,
+        label,
+        disabled: child.props.disabled,
+      });
+    }
+  });
+  return result;
+}
+
+export function Select({
+  className,
+  children,
+  value,
+  defaultValue,
+  onChange,
+  disabled,
+  'aria-label': ariaLabel,
+}: SelectHTMLAttributes<HTMLSelectElement>) {
+  const options = useMemo(() => extractOptions(children), [children]);
+  const [open, setOpen] = useState(false);
+  const [internalValue, setInternalValue] = useState<string>(() =>
+    defaultValue !== undefined ? String(defaultValue) : options[0]?.value ?? ''
+  );
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedValue = value !== undefined ? String(value) : internalValue;
+  const selectedOption =
+    options.find((opt) => opt.value === selectedValue) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  const handleSelect = (opt: ParsedOption) => {
+    if (opt.disabled) return;
+    if (value === undefined) setInternalValue(opt.value);
+    setOpen(false);
+    onChange?.({
+      target: { value: opt.value },
+      currentTarget: { value: opt.value },
+    } as ChangeEvent<HTMLSelectElement>);
+  };
+
   return (
-    <select
-      className={cn(
-        'w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--input)] px-3 text-sm text-[var(--text)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]',
-        className
+    <div ref={containerRef} className="relative min-w-0 flex-1 w-full">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={cn(
+          'flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--input)] px-3.5 text-left text-sm text-[var(--text)] transition-all hover:border-[var(--primary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+          open && 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25',
+          className
+        )}
+      >
+        <span className="truncate">{selectedOption?.label ?? 'Seçiniz'}</span>
+        <ChevronDown
+          className={cn(
+            'h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200',
+            open && 'rotate-180 text-[var(--primary)]'
+          )}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          className="animate-dropdown-in absolute left-0 right-0 z-50 mt-1.5 max-h-60 min-w-[160px] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-1.5 shadow-xl"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === selectedOption?.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                disabled={opt.disabled}
+                onClick={() => handleSelect(opt)}
+                className={cn(
+                  'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+                  isSelected
+                    ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
+                    : 'text-[var(--text)] hover:bg-[var(--primary-soft)]/70'
+                )}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSelected && <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" />}
+              </button>
+            );
+          })}
+        </div>
       )}
-      {...props}
-    />
+    </div>
   );
 }
 
@@ -87,7 +219,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        'w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]',
+        'w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-all focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25',
         className
       )}
       {...props}

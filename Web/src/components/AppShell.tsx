@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -22,8 +23,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { TEMA_SECENEKLERI, useTheme } from '../context/ThemeContext';
-import { messagesApi, notificationsApi } from '../lib/api';
-import { Button } from './ui';
+import {
+  formatTurkishDateTime,
+  messagesApi,
+  notificationsApi,
+} from '../lib/api';
+import { Badge, Button } from './ui';
 
 interface NavItem {
   to: string;
@@ -39,7 +44,7 @@ const SAYFA_BASLIKLARI: { prefix: string; title: string; subtitle: string }[] = 
   { prefix: '/mesajlar', title: 'Mesajlar', subtitle: 'Öğrenciler arası kampüs sohbetleri' },
   { prefix: '/siparisler', title: 'Siparişlerim', subtitle: 'Elden teslim ve karşılıklı onay takibi' },
   { prefix: '/teklifler', title: 'Teklifler & Eşleşmeler', subtitle: 'Fiyat pazarlıkları ve akıllı öneriler' },
-  { prefix: '/favoriler', title: 'Favoriler & Bildirimler', subtitle: 'Takip ettiğin ilanlar ve sistem bildirimleri' },
+  { prefix: '/favoriler', title: 'Favorilerim', subtitle: 'Takip ettiğin kampüs ilanları' },
   { prefix: '/siralama', title: 'Satıcı Sıralaması', subtitle: 'En çok satış yapan güvenilir öğrenciler' },
   { prefix: '/profil', title: 'Profilim', subtitle: 'Hesap bilgilerin, ilanların ve puanların' },
   { prefix: '/yonetim', title: 'Yönetim Paneli', subtitle: 'Sistem istatistikleri, kategoriler ve moderasyon' },
@@ -56,9 +61,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { tema, temaAdi, setTema } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
 
   const conversationsQuery = useQuery({
     queryKey: ['messages', 'conversations'],
@@ -71,13 +79,46 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryKey: ['notifications'],
     queryFn: notificationsApi.list,
     enabled: Boolean(user),
-    staleTime: 30_000,
+    refetchInterval: 15_000,
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id?: number) => notificationsApi.markRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
   });
 
   const unreadMessages =
     conversationsQuery.data?.reduce((acc, c) => acc + c.okunmamisSayisi, 0) ?? 0;
-  const unreadNotifications =
-    notificationsQuery.data?.filter((n) => !n.okunduMu).length ?? 0;
+  const notifications = notificationsQuery.data ?? [];
+  const unreadNotifications = notifications.filter((n) => !n.okunduMu).length;
+
+  useEffect(() => {
+    const baseTitle = 'MaküPazar — Kampüs İkinci El Pazaryeri';
+    document.title =
+      unreadNotifications > 0 ? `(${unreadNotifications}) ${baseTitle}` : baseTitle;
+  }, [unreadNotifications]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notifOpen]);
 
   const navItems: NavItem[] = [
     { to: '/', label: 'Ana Sayfa', icon: Home, end: true },
@@ -90,13 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
     { to: '/siparisler', label: 'Siparişlerim', icon: Package, requiresAuth: true },
     { to: '/teklifler', label: 'Teklifler', icon: Handshake, requiresAuth: true },
-    {
-      to: '/favoriler',
-      label: 'Favoriler',
-      icon: Heart,
-      requiresAuth: true,
-      badge: unreadNotifications,
-    },
+    { to: '/favoriler', label: 'Favorilerim', icon: Heart, requiresAuth: true },
     { to: '/siralama', label: 'Satıcı Sıralaması', icon: Trophy },
     { to: '/profil', label: 'Profilim', icon: User, requiresAuth: true },
     {
@@ -119,6 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     ) ?? SAYFA_BASLIKLARI[SAYFA_BASLIKLARI.length - 1];
 
   const handleLogout = async () => {
+    setNotifOpen(false);
     await logout();
     setMobileOpen(false);
     navigate('/');
@@ -129,13 +165,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     return (
       <div
-        className="flex h-full flex-col text-white"
+        className="flex h-full flex-col border-r"
         style={{
-          background: 'linear-gradient(180deg, var(--sidebar-top), var(--sidebar-bottom))',
+          background: 'var(--sidebar-bg)',
+          color: 'var(--sidebar-text)',
+          borderColor: 'var(--sidebar-border)',
         }}
       >
         {/* Marka & Daraltma */}
-        <div className="flex h-16 items-center justify-between px-3.5 border-b border-white/10">
+        <div
+          className="flex h-16 items-center justify-between px-3.5 border-b"
+          style={{ borderColor: 'var(--sidebar-border)' }}
+        >
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
@@ -158,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 cursor-pointer"
+              className="rounded-lg p-1.5 opacity-80 hover:bg-[var(--sidebar-hover)] cursor-pointer"
               aria-label="Menüyü Kapat"
             >
               <X className="h-5 w-5" />
@@ -167,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="rounded-lg bg-white/10 p-1.5 text-white/90 hover:bg-white/20 cursor-pointer"
+              className="rounded-lg bg-[var(--sidebar-hover)] p-1.5 hover:opacity-80 cursor-pointer"
               title={compact ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
             >
               {compact ? (
@@ -190,11 +231,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 end={item.end}
                 onClick={() => setMobileOpen(false)}
                 title={compact ? item.label : undefined}
+                style={({ isActive }) =>
+                  isActive
+                    ? {
+                        background: 'var(--sidebar-active-bg)',
+                        color: 'var(--sidebar-active-fg)',
+                      }
+                    : undefined
+                }
                 className={({ isActive }) =>
                   `flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-[var(--primary)] text-white shadow-sm'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    isActive ? 'shadow-sm' : 'hover:bg-[var(--sidebar-hover)]'
                   }`
                 }
               >
@@ -203,7 +250,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {!compact && <span className="truncate">{item.label}</span>}
                 </span>
                 {!compact && item.badge !== undefined && item.badge > 0 && (
-                  <span className="rounded-full bg-[var(--secondary)] px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+                  <span className="rounded-full bg-[var(--secondary)] px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {item.badge}
                   </span>
                 )}
@@ -213,22 +260,33 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         {/* Alt Kampüs Kartı & Çıkış */}
-        <div className="space-y-2.5 p-3 border-t border-white/10">
+        <div
+          className="space-y-2.5 p-3 border-t"
+          style={{ borderColor: 'var(--sidebar-border)' }}
+        >
           {!compact && (
             <div
-              className="rounded-xl border border-white/15 p-3 text-xs"
+              className="rounded-xl border p-3 text-xs"
               style={{
-                background: 'linear-gradient(135deg, var(--sidebar-card), rgba(255,255,255,0.08))',
+                background: 'var(--sidebar-card-bg)',
+                borderColor: 'var(--sidebar-card-border)',
+                color: 'var(--sidebar-card-text)',
               }}
             >
-              <div className="flex items-center gap-1.5 font-semibold text-white">
+              <div className="flex items-center gap-1.5 font-semibold">
                 <GraduationCap className="h-4 w-4 shrink-0" />
                 <span>MAKÜ Kampüs</span>
               </div>
-              <p className="mt-1 truncate text-white/80">
+              <p
+                className="mt-1 truncate"
+                style={{ color: 'var(--sidebar-card-muted)' }}
+              >
                 {user?.bolum || 'Kampüs Platformu'}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-white/75">
+              <p
+                className="mt-0.5 truncate text-[11px]"
+                style={{ color: 'var(--sidebar-card-muted)' }}
+              >
                 Tema: {temaAdi}
               </p>
             </div>
@@ -239,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleLogout}
               title="Çıkış Yap"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-medium text-white hover:bg-[var(--danger)] transition-colors cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sidebar-hover)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--danger)] hover:text-white transition-colors cursor-pointer"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               {!compact && <span>Çıkış Yap</span>}
@@ -248,7 +306,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/giris"
               onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2.5 text-sm font-medium text-white hover:bg-[var(--primary-hover)] transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2.5 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] transition-colors"
             >
               <LogIn className="h-4 w-4 shrink-0" />
               {!compact && <span>Giriş Yap</span>}
@@ -260,7 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="flex min-h-screen bg-transparent text-[var(--text)]">
       {/* Masaüstü Sol Menü */}
       <aside
         className={`hidden shrink-0 transition-all duration-200 md:block ${
@@ -274,7 +332,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/60"
+            className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 h-full w-64 shadow-2xl">
@@ -286,7 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Sağ Ana İçerik */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Üst Başlık Çubuğu */}
-        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 py-2.5 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -297,7 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <h2 className="truncate text-base font-bold leading-tight sm:text-lg">
+              <h2 className="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">
                 {currentHeader.title}
               </h2>
               <p className="hidden truncate text-xs text-[var(--muted)] sm:block">
@@ -339,7 +397,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </div>
 
-            {user && (
+            {user ? (
               <>
                 <Link to="/ilan-ver">
                   <Button size="sm">
@@ -348,30 +406,116 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Button>
                 </Link>
 
-                <Link
-                  to="/favoriler?tab=bildirimler"
-                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] hover:border-[var(--primary)]/50"
-                  title="Bildirimler"
-                >
-                  <Bell className="h-4 w-4" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-bold text-white">
-                      {unreadNotifications}
+                {/* Sağ Üst Kullanıcı Adı ve Hemen Yanında Bildirim Zili */}
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/profil"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--primary)]/50 transition-colors"
+                    title="Profilim"
+                  >
+                    <User className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
+                    <span className="hidden max-w-[130px] truncate sm:inline">
+                      {user.adSoyad}
                     </span>
-                  )}
-                </Link>
+                  </Link>
 
-                <Link
-                  to="/profil"
-                  className="hidden items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 text-xs font-medium hover:border-[var(--primary)]/50 lg:inline-flex"
-                >
-                  <User className="h-3.5 w-3.5 text-[var(--primary)]" />
-                  <span className="max-w-[130px] truncate">{user.adSoyad}</span>
-                </Link>
+                  <div ref={notifRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen((prev) => !prev)}
+                      aria-label="Bildirimler"
+                      aria-expanded={notifOpen}
+                      className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                        unreadNotifications > 0
+                          ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)] shadow-sm'
+                          : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--primary)]/50'
+                      }`}
+                    >
+                      <Bell
+                        className={`h-4 w-4 ${
+                          unreadNotifications > 0 ? 'animate-bell-ring' : ''
+                        }`}
+                      />
+                      {unreadNotifications > 0 && (
+                        <>
+                          <span className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full bg-[var(--danger)] opacity-60 animate-ping" />
+                          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-bold text-white tabular-nums">
+                            {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                          </span>
+                        </>
+                      )}
+                    </button>
+
+                    {notifOpen && (
+                      <div className="animate-dropdown-in absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl sm:w-96">
+                        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold">Bildirimler</span>
+                            {unreadNotifications > 0 && (
+                              <Badge variant="primary">{unreadNotifications} yeni</Badge>
+                            )}
+                          </div>
+                          {unreadNotifications > 0 && (
+                            <button
+                              type="button"
+                              disabled={markReadMutation.isPending}
+                              onClick={() => markReadMutation.mutate(undefined)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer"
+                            >
+                              <CheckCheck className="h-3.5 w-3.5" />
+                              Tümünü Okundu Yap
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="max-h-96 overflow-y-auto divide-y divide-[var(--border)]">
+                          {notifications.length > 0 ? (
+                            notifications.map((b) => (
+                              <button
+                                key={b.bildirimId}
+                                type="button"
+                                onClick={() => {
+                                  if (!b.okunduMu) markReadMutation.mutate(b.bildirimId);
+                                }}
+                                className={`w-full px-4 py-3 text-left transition-colors ${
+                                  !b.okunduMu
+                                    ? 'bg-[var(--primary-soft)]/60 hover:bg-[var(--primary-soft)] cursor-pointer'
+                                    : 'hover:bg-[var(--surface-alt)]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {!b.okunduMu && (
+                                      <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--primary)]" />
+                                    )}
+                                    <span className="truncate text-xs font-bold">
+                                      {b.baslik}
+                                    </span>
+                                  </div>
+                                  <Badge variant={!b.okunduMu ? 'primary' : 'default'}>
+                                    {b.bildirimTuru}
+                                  </Badge>
+                                </div>
+                                <p className="mt-1 text-xs leading-relaxed text-[var(--text)]/90">
+                                  {b.mesaj}
+                                </p>
+                                <p className="mt-1 text-[10px] text-[var(--muted)]">
+                                  {formatTurkishDateTime(b.olusturmaTarihi)}
+                                </p>
+                              </button>
+                            ))
+                          ) : (
+                            <div className="px-4 py-10 text-center text-xs text-[var(--muted)]">
+                              Henüz bildirimin yok.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </>
-            )}
-
-            {!user && (
+            ) : (
               <div className="flex items-center gap-1.5">
                 <Link to="/giris">
                   <Button variant="outline" size="sm">
@@ -388,7 +532,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="flex-1">{children}</main>
 
-        <footer className="border-t border-[var(--border)] bg-[var(--surface)]/60 py-4 text-center text-xs text-[var(--muted)]">
+        <footer className="border-t border-[var(--border)] bg-[var(--surface)]/70 py-4 text-center text-xs text-[var(--muted)]">
           MaküPazar — Burdur Mehmet Akif Ersoy Üniversitesi Öğrenci Pazaryeri
         </footer>
       </div>

@@ -136,7 +136,7 @@ export function HomePage() {
         ))}
       </div>
 
-      <Card className="p-4">
+      <Card className="relative z-20 p-4">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--muted)]" />
