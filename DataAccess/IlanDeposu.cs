@@ -64,6 +64,7 @@ public sealed class IlanDeposu
             komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)istek.UrunDurumu ?? DBNull.Value;
             komut.Parameters.Add("@IlanDurumu", SqlDbType.NVarChar, 20).Value = istek.IlanDurumu;
             komut.Parameters.Add("@FotoYolu", SqlDbType.NVarChar, 500).Value = (object?)istek.FotoYolu ?? DBNull.Value;
+            komut.Parameters.Add("@FotografiKaldir", SqlDbType.Bit).Value = istek.FotografiKaldir;
 
             await komut.ExecuteNonQueryAsync(iptal);
             return true;

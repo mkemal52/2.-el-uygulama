@@ -155,4 +155,5 @@ public sealed class IlanGuncelleIstegi
     public string? UrunDurumu { get; set; }
     public string IlanDurumu { get; set; } = IlanDurumlari.Aktif;
     public string? FotoYolu { get; set; }
+    public bool FotografiKaldir { get; set; }
 }

@@ -518,6 +518,48 @@ public static class MarketplaceEndpoints
             return Results.Created("/api/v1/messages", new MesajOlusturResponse(sonuc.Veri, sonuc.Mesaj));
         });
 
+        messages.MapDelete("/{mesajId:int}", async (
+            int mesajId,
+            ClaimsPrincipal user,
+            SiparisVeMesajServisi sosyalServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await sosyalServisi.MesajSilAsync(mesajId, kullaniciId.Value, iptal);
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
+
+        messages.MapDelete("/conversations/{otherUserId:int}", async (
+            int otherUserId,
+            ClaimsPrincipal user,
+            SiparisVeMesajServisi sosyalServisi,
+            CancellationToken iptal) =>
+        {
+            int? kullaniciId = user.GetKullaniciId();
+            if (kullaniciId is null)
+                return Results.Unauthorized();
+
+            var sonuc = await sosyalServisi.SohbetSilAsync(kullaniciId.Value, otherUserId, iptal);
+            if (!sonuc.Basarili)
+            {
+                return Results.Problem(
+                    detail: sonuc.Mesaj,
+                    statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            return Results.Ok(new MesajResponse(sonuc.Mesaj));
+        });
+
         var notifications = apiV1.MapGroup("/notifications").RequireAuthorization();
 
         notifications.MapGet("/", async (

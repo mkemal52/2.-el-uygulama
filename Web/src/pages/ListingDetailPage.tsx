@@ -148,8 +148,12 @@ export function ListingDetailPage() {
 
   const ilan = detailQuery.data;
   const tutar = ilan.ilanTuru === 'SATIS' ? ilan.fiyat : ilan.maksimumButce;
+  const validSelectedFotoUrl =
+    selectedFotoUrl && ilan.fotograflar.some((f) => f.url === selectedFotoUrl)
+      ? selectedFotoUrl
+      : null;
   const activeImage =
-    selectedFotoUrl ?? ilan.fotograflar[0]?.url ?? ilan.kapakFotoUrl ?? null;
+    validSelectedFotoUrl ?? ilan.fotograflar[0]?.url ?? ilan.kapakFotoUrl ?? null;
 
   const isOwner = user && (user.kullaniciId === ilan.kullaniciId || user.rol === 'Yonetici');
   const isSelf = user?.kullaniciId === ilan.kullaniciId;

@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 const API_URL_KEY = 'ogrencidenn_api_url';
 export const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'https://kid-euro-fresh-spokesman.trycloudflare.com';
+  process.env.EXPO_PUBLIC_API_URL || 'https://par-feel-suffering-confident.trycloudflare.com';
 
 let cachedApiUrl: string | null = null;
 

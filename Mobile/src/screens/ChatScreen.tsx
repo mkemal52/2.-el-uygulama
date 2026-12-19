@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import {
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -13,14 +14,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { messagesApi } from '../lib/api';
+import { ApiError, messagesApi } from '../lib/api';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
 
-export function ChatScreen({ route }: Props) {
-  const { otherUserId, ilanId } = route.params;
+export function ChatScreen({ route, navigation }: Props) {
+  const { otherUserId, otherUserName, ilanId } = route.params;
   const { colors } = useTheme();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -41,6 +42,56 @@ export function ChatScreen({ route }: Props) {
     },
   });
 
+  const deleteMessageMutation = useMutation({
+    mutationFn: (mesajId: number) => messagesApi.deleteMessage(mesajId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages', otherUserId] });
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+    onError: (err) => {
+      Alert.alert('Hata', err instanceof ApiError ? err.message : 'Mesaj silinemedi.');
+    },
+  });
+
+  const deleteConversationMutation = useMutation({
+    mutationFn: () => messagesApi.deleteConversation(otherUserId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.removeQueries({ queryKey: ['messages', otherUserId] });
+      navigation.goBack();
+    },
+    onError: (err) => {
+      Alert.alert('Hata', err instanceof ApiError ? err.message : 'Sohbet silinemedi.');
+    },
+  });
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={() => {
+            Alert.alert('Sohbeti Sil', `${otherUserName} ile olan sohbeti silmek istediğine emin misin?`, [
+              { text: 'Vazgeç', style: 'cancel' },
+              { text: 'Sil', style: 'destructive', onPress: () => deleteConversationMutation.mutate() },
+            ]);
+          }}
+          hitSlop={8}
+          accessibilityLabel="Sohbeti sil"
+          style={{ padding: 4 }}
+        >
+          <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
+        </Pressable>
+      ),
+    });
+  }, [navigation, otherUserName, deleteConversationMutation]);
+
+  const confirmDeleteMessage = (mesajId: number) => {
+    Alert.alert('Mesajı Sil', 'Bu mesajı silmek istediğine emin misin?', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Sil', style: 'destructive', onPress: () => deleteMessageMutation.mutate(mesajId) },
+    ]);
+  };
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -54,17 +105,38 @@ export function ChatScreen({ route }: Props) {
         renderItem={({ item }) => {
           const mine = item.gonderenId === user?.kullaniciId;
           return (
-            <View
-              style={[
-                styles.bubble,
-                {
-                  alignSelf: mine ? 'flex-end' : 'flex-start',
-                  backgroundColor: mine ? colors.primary : colors.surface,
-                  borderColor: mine ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 14 }}>{item.icerik}</Text>
+            <View style={[styles.msgRow, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
+              {mine && (
+                <Pressable
+                  onPress={() => confirmDeleteMessage(item.mesajId)}
+                  hitSlop={8}
+                  style={styles.msgTrashBtn}
+                  accessibilityLabel="Mesajı sil"
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.muted} />
+                </Pressable>
+              )}
+              <View
+                style={[
+                  styles.bubble,
+                  {
+                    backgroundColor: mine ? colors.primary : colors.surface,
+                    borderColor: mine ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 14 }}>{item.icerik}</Text>
+              </View>
+              {!mine && (
+                <Pressable
+                  onPress={() => confirmDeleteMessage(item.mesajId)}
+                  hitSlop={8}
+                  style={styles.msgTrashBtn}
+                  accessibilityLabel="Mesajı sil"
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.muted} />
+                </Pressable>
+              )}
             </View>
           );
         }}
@@ -93,6 +165,8 @@ export function ChatScreen({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  msgRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  msgTrashBtn: { padding: 4 },
   bubble: { maxWidth: '80%', borderWidth: 1, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9 },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderTopWidth: 1 },
   input: { flex: 1, borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },

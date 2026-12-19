@@ -188,6 +188,38 @@ public sealed class SiparisVeMesajDeposu
         return liste;
     }
 
+    // Seçilen tek mesajı kullanıcı için siler (iki taraf da sildiyse fiziksel olarak kaldırır)
+    public async Task MesajSilAsync(int mesajId, int kullaniciId, CancellationToken iptal = default)
+    {
+        await _veritabani.TransactionIleCalistirAsync(async (baglanti, islem) =>
+        {
+            await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+                baglanti, "dbo.sp_MesajSil", islem);
+
+            komut.Parameters.Add("@MesajId", SqlDbType.Int).Value = mesajId;
+            komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+
+            await komut.ExecuteNonQueryAsync(iptal);
+            return true;
+        }, iptal);
+    }
+
+    // Karşı tarafla olan tüm mesajları kullanıcı için siler
+    public async Task SohbetSilAsync(int kullaniciId, int karsiTarafId, CancellationToken iptal = default)
+    {
+        await _veritabani.TransactionIleCalistirAsync(async (baglanti, islem) =>
+        {
+            await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+                baglanti, "dbo.sp_SohbetSil", islem);
+
+            komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+            komut.Parameters.Add("@KarsiTarafId", SqlDbType.Int).Value = karsiTarafId;
+
+            await komut.ExecuteNonQueryAsync(iptal);
+            return true;
+        }, iptal);
+    }
+
     // İlan favorideyse çıkarır, değilse ekler; son durumu @FavorideMi Output parametresiyle döndürür
     public async Task<bool> FavoriEkleCikarAsync(int kullaniciId, int ilanId, CancellationToken iptal = default)
     {

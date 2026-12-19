@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { AppMenuModal } from '../components/AppMenuModal';
 import { useAuth } from '../context/AuthContext';
-import { messagesApi, notificationsApi } from '../lib/api';
+import { ApiError, messagesApi, notificationsApi } from '../lib/api';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
 
@@ -15,7 +15,26 @@ export function MessagesScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const deleteConvMutation = useMutation({
+    mutationFn: (otherUserId: number) => messagesApi.deleteConversation(otherUserId),
+    onSuccess: (_res, otherUserId) => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.removeQueries({ queryKey: ['messages', otherUserId] });
+    },
+    onError: (err) => {
+      Alert.alert('Hata', err instanceof ApiError ? err.message : 'Sohbet silinemedi.');
+    },
+  });
+
+  const confirmDeleteConversation = (otherUserId: number, name: string) => {
+    Alert.alert('Sohbeti Sil', `${name} ile olan sohbeti silmek istediğine emin misin?`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Sil', style: 'destructive', onPress: () => deleteConvMutation.mutate(otherUserId) },
+    ]);
+  };
 
   const convQuery = useQuery({
     queryKey: ['conversations'],
@@ -90,32 +109,42 @@ export function MessagesScreen() {
             />
           }
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() =>
-                navigation.navigate('Chat', {
-                  otherUserId: item.karsiTarafId,
-                  otherUserName: item.karsiTarafAdSoyad,
-                })
-              }
-              style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            >
-              <Ionicons name="person-circle-outline" size={42} color={colors.primary} />
-              <View style={{ flex: 1 }}>
-                <View style={styles.topLine}>
-                  <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-                    {item.karsiTarafAdSoyad}
+            <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Pressable
+                onPress={() =>
+                  navigation.navigate('Chat', {
+                    otherUserId: item.karsiTarafId,
+                    otherUserName: item.karsiTarafAdSoyad,
+                  })
+                }
+                style={styles.rowContent}
+              >
+                <Ionicons name="person-circle-outline" size={42} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <View style={styles.topLine}>
+                    <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+                      {item.karsiTarafAdSoyad}
+                    </Text>
+                    {item.okunmamisSayisi > 0 && (
+                      <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                        <Text style={styles.badgeText}>{item.okunmamisSayisi}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
+                    {item.sonMesajIcerik}
                   </Text>
-                  {item.okunmamisSayisi > 0 && (
-                    <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.badgeText}>{item.okunmamisSayisi}</Text>
-                    </View>
-                  )}
                 </View>
-                <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
-                  {item.sonMesajIcerik}
-                </Text>
-              </View>
-            </Pressable>
+              </Pressable>
+              <Pressable
+                onPress={() => confirmDeleteConversation(item.karsiTarafId, item.karsiTarafAdSoyad)}
+                hitSlop={8}
+                style={[styles.trashBtn, { backgroundColor: colors.dangerBg }]}
+                accessibilityLabel="Sohbeti sil"
+              >
+                <Ionicons name="trash-outline" size={18} color={colors.danger} />
+              </Pressable>
+            </View>
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
@@ -151,7 +180,9 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: 60, alignItems: 'center' },
   btn: { borderRadius: 99, paddingHorizontal: 28, paddingVertical: 12, marginTop: 14 },
   btnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, borderWidth: 1 },
+  rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trashBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   topLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
   name: { fontSize: 14, fontWeight: '700', flex: 1 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

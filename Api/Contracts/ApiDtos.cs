@@ -68,7 +68,8 @@ public sealed record IlanGuncelleRequest(
     decimal? MaksimumButce,
     string? UrunDurumu,
     string IlanDurumu,
-    string? FotoUrl);
+    string? FotoUrl,
+    bool FotografiKaldir = false);
 
 public sealed record KullaniciMeDto(
     int KullaniciId,

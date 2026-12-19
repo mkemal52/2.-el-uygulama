@@ -178,7 +178,18 @@ export function CreateListingScreen() {
             <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Galeri</Text>
           </Pressable>
         </View>
-        {localUri && <Image source={{ uri: localUri }} style={styles.preview} />}
+        {localUri && (
+          <View style={styles.previewWrap}>
+            <Image source={{ uri: localUri }} style={styles.preview} />
+            <Pressable
+              onPress={() => setLocalUri(null)}
+              style={[styles.removePhotoBtn, { backgroundColor: colors.dangerBg, borderColor: colors.danger }]}
+            >
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '700' }}>Görseli Kaldır</Text>
+            </Pressable>
+          </View>
+        )}
 
         {/* Tür */}
         <View style={styles.photoRow}>
@@ -322,7 +333,17 @@ const styles = StyleSheet.create({
   container: { padding: 16, gap: 10, paddingBottom: 30 },
   photoRow: { flexDirection: 'row', gap: 10 },
   photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, borderWidth: 1 },
+  previewWrap: { gap: 8 },
   preview: { width: '100%', height: 180, borderRadius: 14 },
+  removePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 9,
+  },
   chipBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 99, borderWidth: 1 },
   catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, borderWidth: 1 },
   label: { fontSize: 12, fontWeight: '700', marginTop: 4 },

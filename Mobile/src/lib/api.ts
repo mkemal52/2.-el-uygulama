@@ -479,6 +479,14 @@ export const messagesApi = {
       method: 'POST',
       body: JSON.stringify({ aliciId, ilanId: ilanId ?? null, icerik }),
     }),
+  deleteMessage: (mesajId: number) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/messages/${mesajId}`, {
+      method: 'DELETE',
+    }),
+  deleteConversation: (otherUserId: number) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/messages/conversations/${otherUserId}`, {
+      method: 'DELETE',
+    }),
 };
 
 export const notificationsApi = {

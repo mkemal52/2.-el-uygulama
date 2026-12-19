@@ -127,6 +127,7 @@ export interface IlanGuncellePayload {
   urunDurumu: string | null;
   ilanDurumu: string;
   fotoUrl: string | null;
+  fotografiKaldir?: boolean;
 }
 
 export interface ProfilGuncellePayload {
@@ -538,6 +539,14 @@ export const messagesApi = {
     apiFetch<{ mesajId: number; mesaj: string }>('/api/v1/messages', {
       method: 'POST',
       body: JSON.stringify({ aliciId, ilanId: ilanId ?? null, icerik }),
+    }),
+  deleteMessage: (mesajId: number) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/messages/${mesajId}`, {
+      method: 'DELETE',
+    }),
+  deleteConversation: (otherUserId: number) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/messages/conversations/${otherUserId}`, {
+      method: 'DELETE',
     }),
 };
 

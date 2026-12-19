@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare, Send, User } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Send, Trash2, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
@@ -50,7 +50,12 @@ export function MessagesPage() {
   });
 
   useEffect(() => {
-    if (!selectedUserId && conversationsQuery.data?.length) {
+    if (
+      !selectedUserId &&
+      conversationsQuery.data?.length &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= 768
+    ) {
       setSearchParams({ kisi: String(conversationsQuery.data[0].karsiTarafId) }, { replace: true });
     }
   }, [selectedUserId, conversationsQuery.data, setSearchParams]);
@@ -72,6 +77,44 @@ export function MessagesPage() {
     },
   });
 
+  const deleteMessageMutation = useMutation({
+    mutationFn: (mesajId: number) => messagesApi.deleteMessage(mesajId),
+    onSuccess: () => {
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ['messages', 'history', selectedUserId] });
+      queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+    },
+    onError: (err) => {
+      setError(err instanceof ApiError ? err.message : 'Mesaj silinemedi.');
+    },
+  });
+
+  const deleteConversationMutation = useMutation({
+    mutationFn: (otherUserId: number) => messagesApi.deleteConversation(otherUserId),
+    onSuccess: (_res, deletedUserId) => {
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+      queryClient.removeQueries({ queryKey: ['messages', 'history', deletedUserId] });
+      if (selectedUserId === deletedUserId) {
+        setSearchParams({}, { replace: true });
+      }
+    },
+    onError: (err) => {
+      setError(err instanceof ApiError ? err.message : 'Sohbet silinemedi.');
+    },
+  });
+
+  const handleDeleteMessage = (mesajId: number) => {
+    if (!window.confirm('Bu mesajı silmek istediğine emin misin?')) return;
+    deleteMessageMutation.mutate(mesajId);
+  };
+
+  const handleDeleteConversation = (otherUserId: number, displayName?: string) => {
+    const label = displayName ? `${displayName} ile olan sohbeti` : 'Bu sohbeti';
+    if (!window.confirm(`${label} silmek istediğine emin misin?`)) return;
+    deleteConversationMutation.mutate(otherUserId);
+  };
+
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
     if (!selectedUserId || !icerik.trim()) return;
@@ -90,7 +133,11 @@ export function MessagesPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div className="grid h-[calc(100vh-11.5rem)] min-h-[480px] grid-cols-1 gap-4 md:grid-cols-12">
         {/* Sol Kişi Listesi */}
-        <Card className="flex flex-col overflow-hidden md:col-span-4">
+        <Card
+          className={`${
+            selectedUserId ? 'hidden md:flex' : 'flex'
+          } flex-col overflow-hidden md:col-span-4`}
+        >
           <div className="border-b border-[var(--border)] px-4 py-3">
             <h2 className="text-sm font-bold">Sohbetler</h2>
           </div>
@@ -105,31 +152,47 @@ export function MessagesPage() {
               conversationsQuery.data.map((kisi) => {
                 const secili = kisi.karsiTarafId === selectedUserId;
                 return (
-                  <button
+                  <div
                     key={kisi.karsiTarafId}
-                    type="button"
-                    onClick={() => setSearchParams({ kisi: String(kisi.karsiTarafId) })}
-                    className={`w-full p-3.5 text-left transition-colors cursor-pointer ${
+                    className={`flex items-center transition-colors ${
                       secili
                         ? 'bg-[var(--primary-soft)]'
                         : 'hover:bg-[var(--surface-alt)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold">
-                        {kisi.karsiTarafAdSoyad}
-                      </span>
-                      {kisi.okunmamisSayisi > 0 && (
-                        <Badge variant="primary">{kisi.okunmamisSayisi}</Badge>
-                      )}
-                    </div>
-                    <p className="truncate text-[11px] text-[var(--muted)]">
-                      {kisi.karsiTarafBolum}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-[var(--text)]/80">
-                      {kisi.sonMesajIcerik}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setSearchParams({ kisi: String(kisi.karsiTarafId) })}
+                      className="min-w-0 flex-1 p-3.5 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold">
+                          {kisi.karsiTarafAdSoyad}
+                        </span>
+                        {kisi.okunmamisSayisi > 0 && (
+                          <Badge variant="primary">{kisi.okunmamisSayisi}</Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] text-[var(--muted)]">
+                        {kisi.karsiTarafBolum}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-[var(--text)]/80">
+                        {kisi.sonMesajIcerik}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleDeleteConversation(kisi.karsiTarafId, kisi.karsiTarafAdSoyad)
+                      }
+                      disabled={deleteConversationMutation.isPending}
+                      title="Sohbeti sil"
+                      aria-label={`${kisi.karsiTarafAdSoyad} sohbetini sil`}
+                      className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 );
               })
             ) : (
@@ -141,19 +204,45 @@ export function MessagesPage() {
         </Card>
 
         {/* Sağ Sohbet Penceresi */}
-        <Card className="flex flex-col overflow-hidden md:col-span-8">
+        <Card
+          className={`${
+            selectedUserId ? 'flex' : 'hidden md:flex'
+          } flex-col overflow-hidden md:col-span-8`}
+        >
           {selectedUserId ? (
             <>
-              <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-3.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">
-                  <User className="h-4 w-4" />
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-3 sm:px-5 sm:py-3.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSearchParams({}, { replace: true })}
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[var(--border)] px-2.5 text-xs font-semibold hover:bg-[var(--surface-alt)] md:hidden cursor-pointer"
+                    aria-label="Sohbetlere dön"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Sohbetler
+                  </button>
+                  <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)] sm:flex">
+                    <User className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold">{activeName}</h3>
+                    {activeBolum && (
+                      <p className="truncate text-[11px] text-[var(--muted)]">{activeBolum}</p>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold">{activeName}</h3>
-                  {activeBolum && (
-                    <p className="text-[11px] text-[var(--muted)]">{activeBolum}</p>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteConversation(selectedUserId, activeName)}
+                  disabled={deleteConversationMutation.isPending}
+                  title="Sohbeti sil"
+                  aria-label="Sohbeti sil"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--danger)]/35 bg-[var(--danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:opacity-90 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Sohbeti Sil</span>
+                </button>
               </div>
 
               <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -184,9 +273,21 @@ export function MessagesPage() {
                           )}
                           <p className="whitespace-pre-line">{m.icerik}</p>
                         </div>
-                        <span className="mt-1 px-1 text-[10px] text-[var(--muted)]">
-                          {formatTurkishDateTime(m.gonderimTarihi)}
-                        </span>
+                        <div className="mt-1 flex items-center gap-1.5 px-1">
+                          <span className="text-[10px] text-[var(--muted)]">
+                            {formatTurkishDateTime(m.gonderimTarihi)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMessage(m.mesajId)}
+                            disabled={deleteMessageMutation.isPending}
+                            title="Mesajı sil"
+                            aria-label="Mesajı sil"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] active:bg-[var(--danger-bg)] active:text-[var(--danger)] cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })

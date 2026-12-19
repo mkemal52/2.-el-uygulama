@@ -1,7 +1,7 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Upload } from 'lucide-react';
+import { ArrowLeft, Trash2, Upload, X } from 'lucide-react';
 import {
   ApiError,
   categoriesApi,
@@ -28,9 +28,14 @@ export function ListingFormPage() {
   const [urunDurumu, setUrunDurumu] = useState('Iyi');
   const [ilanDurumu, setIlanDurumu] = useState('Aktif');
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [fotoKaldirildi, setFotoKaldirildi] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const hydratedIlanIdRef = useRef<number | null>(null);
+  const uploadSeqRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -50,8 +55,13 @@ export function ListingFormPage() {
   }, [isEdit, categoriesQuery.data, kategoriId]);
 
   useEffect(() => {
-    if (isEdit && existingQuery.data) {
+    if (!isEdit) {
+      hydratedIlanIdRef.current = null;
+      return;
+    }
+    if (existingQuery.data && hydratedIlanIdRef.current !== existingQuery.data.ilanId) {
       const d = existingQuery.data;
+      hydratedIlanIdRef.current = d.ilanId;
       setIlanTuru(d.ilanTuru);
       setKategoriId(String(d.kategoriId));
       setBaslik(d.baslik);
@@ -59,29 +69,48 @@ export function ListingFormPage() {
       setTutar(String(d.ilanTuru === 'SATIS' ? (d.fiyat ?? '') : (d.maksimumButce ?? '')));
       setUrunDurumu(d.urunDurumu ?? 'Iyi');
       setIlanDurumu(d.ilanDurumu);
-      setFotoUrl(d.kapakFotoUrl);
+      setFotoUrl(d.kapakFotoUrl ?? d.fotograflar[0]?.url ?? null);
+      setFotoKaldirildi(false);
     }
   }, [isEdit, existingQuery.data]);
+
+  const handleRemovePhoto = () => {
+    uploadSeqRef.current += 1;
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    setUploading(false);
+    setFotoUrl(null);
+    setFotoKaldirildi(true);
+    setError(null);
+  };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
+    const seq = ++uploadSeqRef.current;
     setError(null);
     setUploading(true);
     try {
       const hazirDosya = await prepareImageForUpload(file, 1400, 0.84);
+      if (uploadSeqRef.current !== seq) return;
       if (hazirDosya.size > MAX_FILE_BYTES) {
         setError('Görsel boyutu en fazla 5 MB olabilir.');
         return;
       }
       const res = await mediaApi.upload(hazirDosya);
+      if (uploadSeqRef.current !== seq) return;
       setFotoUrl(res.url);
+      setFotoKaldirildi(false);
     } catch (err) {
+      if (uploadSeqRef.current !== seq) return;
       setError(err instanceof ApiError ? err.message : 'Görsel yüklenemedi.');
     } finally {
-      setUploading(false);
+      if (uploadSeqRef.current === seq) {
+        setUploading(false);
+      }
     }
   };
 
@@ -119,6 +148,7 @@ export function ListingFormPage() {
           urunDurumu: ilanTuru === 'SATIS' ? urunDurumu : null,
           ilanDurumu,
           fotoUrl,
+          fotografiKaldir: fotoKaldirildi && !fotoUrl,
         });
         await queryClient.invalidateQueries({ queryKey: ['listings'] });
         await queryClient.invalidateQueries({ queryKey: ['listing', ilanId] });
@@ -286,6 +316,7 @@ export function ListingFormPage() {
                 {uploading ? 'Yükleniyor...' : 'Fotoğraf seçmek için tıkla'}
               </span>
               <input
+                ref={fileInputRef}
                 type="file"
                 accept="image/*"
                 onChange={handleFileChange}
@@ -294,6 +325,20 @@ export function ListingFormPage() {
               />
             </label>
 
+            {uploading && (
+              <div className="mt-2 flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-xs">
+                <span className="text-[var(--muted)]">Görsel yükleniyor...</span>
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Yüklemeyi İptal Et
+                </button>
+              </div>
+            )}
+
             {fotoUrl && (
               <div className="mt-3 flex items-center gap-3">
                 <img
@@ -301,14 +346,14 @@ export function ListingFormPage() {
                   alt="Önizleme"
                   className="h-20 w-24 rounded-xl border border-[var(--border)] object-cover"
                 />
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setFotoUrl(null)}
+                  onClick={handleRemovePhoto}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--danger)] hover:opacity-90 cursor-pointer"
                 >
+                  <Trash2 className="h-3.5 w-3.5" />
                   Görseli Kaldır
-                </Button>
+                </button>
               </div>
             )}
           </div>

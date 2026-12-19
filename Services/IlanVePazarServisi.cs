@@ -302,6 +302,32 @@ public sealed class SiparisVeMesajServisi
     public Task<IReadOnlyList<Mesaj>> MesajGecmisiniGetirAsync(int kullaniciId, int karsiTarafId, CancellationToken iptal = default) =>
         _depo.MesajGecmisiniGetirAsync(kullaniciId, karsiTarafId, iptal);
 
+    public async Task<IslemSonucu> MesajSilAsync(int mesajId, int kullaniciId, CancellationToken iptal = default)
+    {
+        try
+        {
+            await _depo.MesajSilAsync(mesajId, kullaniciId, iptal);
+            return IslemSonucu.Tamam("Mesaj silindi.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
+    public async Task<IslemSonucu> SohbetSilAsync(int kullaniciId, int karsiTarafId, CancellationToken iptal = default)
+    {
+        try
+        {
+            await _depo.SohbetSilAsync(kullaniciId, karsiTarafId, iptal);
+            return IslemSonucu.Tamam("Sohbet silindi.");
+        }
+        catch (SqlException ex)
+        {
+            return IslemSonucu.Hata(HataGunlugu.VeritabaniMesaji(ex));
+        }
+    }
+
     public Task<bool> FavoriEkleCikarAsync(int kullaniciId, int ilanId, CancellationToken iptal = default) =>
         _depo.FavoriEkleCikarAsync(kullaniciId, ilanId, iptal);
 

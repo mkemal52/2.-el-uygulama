@@ -190,7 +190,8 @@ public static class CatalogEndpoints
                 MaksimumButce = request.MaksimumButce,
                 UrunDurumu = request.UrunDurumu,
                 IlanDurumu = request.IlanDurumu,
-                FotoYolu = request.FotoUrl
+                FotoYolu = request.FotoUrl,
+                FotografiKaldir = request.FotografiKaldir
             }, iptal);
 
             if (!sonuc.Basarili)
