@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Öğrencidenn",
+    "slug": "ogrencidenn",
+    "scheme": "ogrencidenn",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#19976E"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ogrencidenn.app"
+    },
+    "android": {
+      "package": "com.ogrencidenn.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#19976E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "İlan ve profil fotoğrafı yüklemek için galeri erişimi gerekir.",
+          "cameraPermission": "Doğrudan fotoğraf çekip ilan yüklemek için kamera erişimi gerekir."
+        }
+      ]
+    ]
+  }
+}

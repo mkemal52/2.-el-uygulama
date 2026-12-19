@@ -5,6 +5,7 @@ using MakuPazar.Core.DataAccess;
 using MakuPazar.Core.Models;
 using MakuPazar.Core.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -20,12 +21,16 @@ if (string.IsNullOrWhiteSpace(baglantiCumlesi))
 
 var authPolitikasi = builder.Configuration.GetSection("Auth").Get<AuthPolitikasi>() ?? new AuthPolitikasi();
 var epostaAyarlari = builder.Configuration.GetSection("Eposta").Get<EpostaAyarlari>() ?? new EpostaAyarlari();
+var jwtAyarlari = builder.Configuration.GetSection("Jwt").Get<JwtAyarlari>() ?? new JwtAyarlari();
+var jwtTokenServisi = new JwtTokenServisi(jwtAyarlari, builder.Environment);
 string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173"];
 
 builder.Services.AddSingleton(new VeritabaniBaglantisi(baglantiCumlesi));
 builder.Services.AddSingleton(authPolitikasi);
 builder.Services.AddSingleton(epostaAyarlari);
+builder.Services.AddSingleton(jwtAyarlari);
+builder.Services.AddSingleton(jwtTokenServisi);
 builder.Services.AddSingleton<IGorselDeposu, DogrudanYolGorselDeposu>();
 builder.Services.AddSingleton<WebGorselServisi>();
 
@@ -53,7 +58,19 @@ builder.Services.AddScoped<RaporVeYonetimServisi>();
 
 builder.Services.AddProblemDetails();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = "SmartAuth";
+        options.DefaultAuthenticateScheme = "SmartAuth";
+        options.DefaultChallengeScheme = "SmartAuth";
+    })
+    .AddPolicyScheme("SmartAuth", "Cookie or Bearer JWT", options =>
+    {
+        options.ForwardDefaultSelector = ctx =>
+            ctx.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? JwtBearerDefaults.AuthenticationScheme
+                : CookieAuthenticationDefaults.AuthenticationScheme;
+    })
     .AddCookie(options =>
     {
         options.Cookie.Name = "Ogrencidenn.Auth";
@@ -77,6 +94,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 return Task.CompletedTask;
             }
         };
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = jwtTokenServisi.DogrulamaParametreleriOlustur();
     });
 
 builder.Services.AddAuthorization();
@@ -180,7 +201,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-// CSRF Guard: /api/* altındaki tüm yazma isteklerinde özel istemci başlığı zorunludur.
+// CSRF Guard: /api/* altındaki çerez tabanlı yazma isteklerinde özel istemci başlığı zorunludur.
+// Mobil Bearer JWT istekleri tarayıcı tarafından otomatik gönderilmediğinden CSRF riskine tabi değildir.
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api") &&
@@ -189,17 +211,27 @@ app.Use(async (context, next) =>
          HttpMethods.IsPatch(context.Request.Method) ||
          HttpMethods.IsDelete(context.Request.Method)))
     {
-        if (!context.Request.Headers.TryGetValue("X-MakuPazar-Client", out var deger) ||
-            !string.Equals(deger.ToString(), "web", StringComparison.Ordinal))
+        bool bearerVar = context.Request.Headers.Authorization.ToString()
+            .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+
+        if (!bearerVar)
         {
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(new ProblemDetails
+            string? istemci = context.Request.Headers.TryGetValue("X-MakuPazar-Client", out var deger)
+                ? deger.ToString()
+                : null;
+
+            if (!string.Equals(istemci, "web", StringComparison.Ordinal) &&
+                !string.Equals(istemci, "mobile", StringComparison.Ordinal))
             {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Geçersiz istemci isteği",
-                Detail = "Öğrencidenn güvenlik başlığı (X-MakuPazar-Client) eksik veya geçersiz."
-            });
-            return;
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Geçersiz istemci isteği",
+                    Detail = "Öğrencidenn güvenlik başlığı (X-MakuPazar-Client) eksik veya geçersiz."
+                });
+                return;
+            }
         }
     }
 

@@ -33,6 +33,23 @@ public sealed record GirisRequest(
     string EpostaVeyaOgrenciNo,
     string Sifre);
 
+public sealed record MobilGirisRequest(
+    string EpostaVeyaOgrenciNo,
+    string Sifre,
+    string? CihazBilgisi);
+
+public sealed record MobilRefreshRequest(
+    string RefreshToken,
+    string? CihazBilgisi);
+
+public sealed record MobilCikisRequest(string RefreshToken);
+
+public sealed record MobilTokenResponse(
+    string AccessToken,
+    string RefreshToken,
+    DateTime AccessTokenBitisUtc,
+    KullaniciMeDto Kullanici);
+
 public sealed record IlanOlusturRequest(
     int KategoriId,
     string IlanTuru,

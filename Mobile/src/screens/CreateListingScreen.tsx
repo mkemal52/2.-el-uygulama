@@ -1,0 +1,284 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
+import { ApiError, categoriesApi, listingsApi, mediaApi } from '../lib/api';
+import { useTheme } from '../theme';
+import type { RootStackParamList } from '../types';
+
+const CONDITIONS = [
+  { id: 'Sifir', label: 'Sıfır' },
+  { id: 'YeniGibi', label: 'Yeni Gibi' },
+  { id: 'Iyi', label: 'İyi' },
+  { id: 'Orta', label: 'Orta' },
+];
+
+export function CreateListingScreen() {
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const queryClient = useQueryClient();
+
+  const [ilanTuru, setIlanTuru] = useState<'SATIS' | 'IHTIYAC'>('SATIS');
+  const [kategoriId, setKategoriId] = useState<number | null>(null);
+  const [baslik, setBaslik] = useState('');
+  const [aciklama, setAciklama] = useState('');
+  const [tutar, setTutar] = useState('');
+  const [durum, setDurum] = useState('Iyi');
+  const [localUri, setLocalUri] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: categoriesApi.list,
+  });
+
+  if (!user) {
+    return (
+      <SafeAreaView style={[styles.center, { backgroundColor: colors.bg }]}>
+        <Ionicons name="lock-closed-outline" size={40} color={colors.muted} />
+        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 }}>
+          İlan vermek için giriş yapmalısın
+        </Text>
+        <Pressable
+          onPress={() => navigation.navigate('Login')}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary, paddingHorizontal: 28, marginTop: 14 }]}
+        >
+          <Text style={styles.primaryBtnText}>Giriş Yap</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  const pickImage = async (fromCamera: boolean) => {
+    const perm = fromCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!perm.granted) {
+      Alert.alert('İzin Gerekli', 'Fotoğraf eklemek için kamera/galeri izni vermelisin.');
+      return;
+    }
+
+    const result = fromCamera
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.75 })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.75 });
+
+    if (!result.canceled && result.assets[0]) {
+      setLocalUri(result.assets[0].uri);
+    }
+  };
+
+  const handleSubmit = async () => {
+    const selectedCat = kategoriId ?? categoriesQuery.data?.[0]?.kategoriId;
+    if (!selectedCat || baslik.trim().length < 3 || aciklama.trim().length < 5 || !Number(tutar)) {
+      Alert.alert('Eksik Bilgi', 'Kategori, başlık, açıklama ve geçerli bir tutar giriniz.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      let fotoUrl: string | null = null;
+      if (localUri) {
+        const uploaded = await mediaApi.upload(localUri, 'image/jpeg', 'listing.jpg');
+        fotoUrl = uploaded.url;
+      }
+
+      const num = Number(tutar);
+      const res = await listingsApi.create({
+        kategoriId: selectedCat,
+        ilanTuru,
+        baslik: baslik.trim(),
+        aciklama: aciklama.trim(),
+        fiyat: ilanTuru === 'SATIS' ? num : null,
+        maksimumButce: ilanTuru === 'IHTIYAC' ? num : null,
+        urunDurumu: ilanTuru === 'SATIS' ? durum : null,
+        fotoUrl,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['listings'] });
+      setBaslik('');
+      setAciklama('');
+      setTutar('');
+      setLocalUri(null);
+      Alert.alert('Yayınlandı', res.mesaj, [
+        { text: 'İlana Git', onPress: () => navigation.navigate('ListingDetail', { ilanId: res.ilanId }) },
+      ]);
+    } catch (err) {
+      Alert.alert('Hata', err instanceof ApiError ? err.message : 'İlan yayınlanamadı.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.heading, { color: colors.text }]}>Yeni İlan Oluştur</Text>
+
+        {/* Fotoğraf Seçimi (Kamera / Galeri) */}
+        <View style={styles.photoRow}>
+          <Pressable
+            onPress={() => pickImage(true)}
+            style={[styles.photoBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Ionicons name="camera-outline" size={22} color={colors.primary} />
+            <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Kamera</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => pickImage(false)}
+            style={[styles.photoBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Ionicons name="images-outline" size={22} color={colors.primary} />
+            <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>Galeri</Text>
+          </Pressable>
+        </View>
+        {localUri && <Image source={{ uri: localUri }} style={styles.preview} />}
+
+        {/* Tür */}
+        <View style={styles.photoRow}>
+          {(['SATIS', 'IHTIYAC'] as const).map((t) => {
+            const active = ilanTuru === t;
+            return (
+              <Pressable
+                key={t}
+                onPress={() => setIlanTuru(t)}
+                style={[
+                  styles.chipBtn,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text style={{ color: active ? '#fff' : colors.text, fontWeight: '700', fontSize: 13 }}>
+                  {t === 'SATIS' ? 'Satış İlanı' : 'İhtiyaç İlanı'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={[styles.label, { color: colors.text }]}>Kategori</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {categoriesQuery.data?.map((k, idx) => {
+            const active = (kategoriId ?? categoriesQuery.data?.[0]?.kategoriId) === k.kategoriId || (kategoriId === null && idx === 0);
+            return (
+              <Pressable
+                key={k.kategoriId}
+                onPress={() => setKategoriId(k.kategoriId)}
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: active ? colors.brandEmerald : colors.surface,
+                    borderColor: active ? colors.brandEmerald : colors.border,
+                  },
+                ]}
+              >
+                <Text style={{ color: active ? '#fff' : colors.text, fontSize: 12, fontWeight: '600' }}>
+                  {k.kategoriAdi}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <Text style={[styles.label, { color: colors.text }]}>Başlık</Text>
+        <TextInput
+          value={baslik}
+          onChangeText={setBaslik}
+          placeholder="Örn. Temiz Calculus Kitabı"
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        />
+
+        <Text style={[styles.label, { color: colors.text }]}>
+          {ilanTuru === 'SATIS' ? 'Fiyat (₺)' : 'Maksimum Bütçe (₺)'}
+        </Text>
+        <TextInput
+          value={tutar}
+          onChangeText={setTutar}
+          placeholder="250"
+          placeholderTextColor={colors.muted}
+          keyboardType="numeric"
+          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        />
+
+        {ilanTuru === 'SATIS' && (
+          <>
+            <Text style={[styles.label, { color: colors.text }]}>Ürün Durumu</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {CONDITIONS.map((c) => {
+                const active = durum === c.id;
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => setDurum(c.id)}
+                    style={[
+                      styles.catChip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.surface,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={{ color: active ? '#fff' : colors.text, fontSize: 12, fontWeight: '600' }}>
+                      {c.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        <Text style={[styles.label, { color: colors.text }]}>Açıklama</Text>
+        <TextInput
+          value={aciklama}
+          onChangeText={setAciklama}
+          placeholder="Ürünün durumu, teslim noktası gibi detaylar..."
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.input, { height: 95, textAlignVertical: 'top', color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        />
+
+        <Pressable
+          onPress={handleSubmit}
+          disabled={submitting}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: submitting ? 0.7 : 1, marginTop: 10 }]}
+        >
+          {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>İlanı Yayınla</Text>}
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  container: { padding: 16, gap: 10, paddingBottom: 30 },
+  heading: { fontSize: 20, fontWeight: '800', marginBottom: 4 },
+  photoRow: { flexDirection: 'row', gap: 10 },
+  photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, borderWidth: 1 },
+  preview: { width: '100%', height: 180, borderRadius: 14 },
+  chipBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 99, borderWidth: 1 },
+  catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, borderWidth: 1 },
+  label: { fontSize: 12, fontWeight: '700', marginTop: 4 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, fontSize: 14 },
+  primaryBtn: { borderRadius: 99, paddingVertical: 14, alignItems: 'center' },
+  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+});

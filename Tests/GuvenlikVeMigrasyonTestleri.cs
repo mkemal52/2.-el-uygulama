@@ -181,4 +181,18 @@ public sealed class GuvenlikVeMigrasyonTestleri
         Assert.False(basarili);
         Assert.False(string.IsNullOrWhiteSpace(mesaj));
     }
+
+    [Fact]
+    public async Task RefreshToken_GecersizTokenDondurme_BasarisizDonmeli()
+    {
+        var depo = new GuvenlikDeposu(BaglantiOlustur());
+        var (basarili, kullaniciId, mesaj) = await depo.RefreshTokenDondurAsync(
+            "gecersiz-eski-hash",
+            "yeni-hash-123",
+            "TestDevice");
+
+        Assert.False(basarili);
+        Assert.Null(kullaniciId);
+        Assert.False(string.IsNullOrWhiteSpace(mesaj));
+    }
 }

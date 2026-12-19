@@ -48,6 +48,9 @@ services:
       Eposta__WebTabanUrl: "https://${DOMAIN}"
       Medya__YuklemeKlasoru: "AppData/uploads"
       Medya__MaksimumByte: "5242880"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY tanimli olmali}
+      Jwt__Issuer: "Ogrencidenn.Api"
+      Jwt__Audience: "Ogrencidenn.Mobile"
     volumes:
       - ogrencidenn_uploads:/app/AppData/uploads
     expose:

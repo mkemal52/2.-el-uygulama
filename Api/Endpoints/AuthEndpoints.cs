@@ -226,6 +226,126 @@ public static class AuthEndpoints
             return Results.Ok(new MesajResponse("Oturum kapatıldı."));
         });
 
+        // --- Mobil JWT + Refresh Token Rotation ---
+        var mobile = group.MapGroup("/mobile");
+
+        mobile.MapPost("/login", async (
+            MobilGirisRequest request,
+            KullaniciServisi kullaniciServisi,
+            GuvenlikDeposu guvenlikDeposu,
+            JwtTokenServisi jwtServisi,
+            WebGorselServisi gorselServisi,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            var sonuc = await kullaniciServisi.GirisYapAsync(
+                request.EpostaVeyaOgrenciNo,
+                request.Sifre,
+                iptal);
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                sonuc.Veri?.KullaniciId,
+                "MobilGiris",
+                "Kullanici",
+                sonuc.Veri?.KullaniciId.ToString(),
+                sonuc.Basarili,
+                ApiHelpers.GetClientIp(http),
+                sonuc.Basarili ? request.CihazBilgisi : sonuc.Mesaj,
+                iptal);
+
+            if (!sonuc.Basarili || sonuc.Veri is null)
+            {
+                int status = sonuc.Mesaj.Contains("Çok fazla hatalı", StringComparison.OrdinalIgnoreCase)
+                    ? StatusCodes.Status423Locked
+                    : sonuc.Mesaj.Contains("doğrulayın", StringComparison.OrdinalIgnoreCase)
+                        ? StatusCodes.Status403Forbidden
+                        : StatusCodes.Status401Unauthorized;
+
+                return Results.Problem(detail: sonuc.Mesaj, statusCode: status);
+            }
+
+            var (accessToken, bitisUtc) = jwtServisi.AccessTokenUret(sonuc.Veri);
+            string refreshToken = SifreHashleyici.RastgeleTokenUret(48);
+            string refreshHash = SifreHashleyici.TokenHashle(refreshToken);
+
+            await guvenlikDeposu.RefreshTokenOlusturAsync(
+                sonuc.Veri.KullaniciId,
+                refreshHash,
+                request.CihazBilgisi,
+                jwtServisi.RefreshTokenGun,
+                iptal);
+
+            return Results.Ok(new MobilTokenResponse(
+                accessToken,
+                refreshToken,
+                bitisUtc,
+                ApiHelpers.MapMe(sonuc.Veri, gorselServisi)));
+        }).RequireRateLimiting("auth");
+
+        mobile.MapPost("/refresh", async (
+            MobilRefreshRequest request,
+            KullaniciDeposu kullaniciDeposu,
+            GuvenlikDeposu guvenlikDeposu,
+            JwtTokenServisi jwtServisi,
+            WebGorselServisi gorselServisi,
+            HttpContext http,
+            CancellationToken iptal) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.RefreshToken))
+                return Results.Problem(detail: "Yenileme anahtarı eksik.", statusCode: StatusCodes.Status401Unauthorized);
+
+            string eskiHash = SifreHashleyici.TokenHashle(request.RefreshToken.Trim());
+            string yeniRefresh = SifreHashleyici.RastgeleTokenUret(48);
+            string yeniHash = SifreHashleyici.TokenHashle(yeniRefresh);
+
+            var (basarili, kullaniciId, mesaj) = await guvenlikDeposu.RefreshTokenDondurAsync(
+                eskiHash,
+                yeniHash,
+                request.CihazBilgisi,
+                jwtServisi.RefreshTokenGun,
+                iptal);
+
+            await SafeAuditAsync(
+                guvenlikDeposu,
+                kullaniciId,
+                "MobilTokenYenile",
+                "Kullanici",
+                kullaniciId?.ToString(),
+                basarili,
+                ApiHelpers.GetClientIp(http),
+                basarili ? request.CihazBilgisi : mesaj,
+                iptal);
+
+            if (!basarili || kullaniciId is null)
+                return Results.Problem(detail: mesaj, statusCode: StatusCodes.Status401Unauthorized);
+
+            var kullanici = await kullaniciDeposu.ProfilGetirAsync(kullaniciId.Value, iptal);
+            if (kullanici is null || !kullanici.AktifMi)
+                return Results.Problem(detail: "Hesap aktif değil.", statusCode: StatusCodes.Status401Unauthorized);
+
+            var (accessToken, bitisUtc) = jwtServisi.AccessTokenUret(kullanici);
+            return Results.Ok(new MobilTokenResponse(
+                accessToken,
+                yeniRefresh,
+                bitisUtc,
+                ApiHelpers.MapMe(kullanici, gorselServisi)));
+        }).RequireRateLimiting("auth");
+
+        mobile.MapPost("/logout", async (
+            MobilCikisRequest request,
+            GuvenlikDeposu guvenlikDeposu,
+            CancellationToken iptal) =>
+        {
+            if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+            {
+                string hash = SifreHashleyici.TokenHashle(request.RefreshToken.Trim());
+                await guvenlikDeposu.RefreshTokenIptalEtAsync(hash, iptal);
+            }
+
+            return Results.Ok(new MesajResponse("Mobil oturum kapatıldı."));
+        }).RequireRateLimiting("auth");
+
         group.MapPost("/forgot-password", async (
             SifreSifirlamaIstegiRequest request,
             KullaniciDeposu kullaniciDeposu,

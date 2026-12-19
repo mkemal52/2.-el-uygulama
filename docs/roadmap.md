@@ -50,6 +50,7 @@ Bu belge, **WinForms + MSSQL** tabanlı uygulamanın kademeli, güvenli ve sürd
 ### M5 — WinForms Emekliliği ⏳
 - Web tam olgunlaştığında canlıda yalnızca API erişiminin açık bırakılması.
 
-### M6 — Mobil Uygulama (React Native / Expo) ⏳
-- API'ye kısa ömürlü JWT Access Token + Refresh Token Rotation eklenmesi.
-- Expo ile iOS & Android uygulaması: Vitrin, İlan Detay, Kamera ile Hızlı İlan, Mesajlar/Push Bildirimleri, Siparişler/Profil, SecureStore + biyometrik giriş.
+### M6 — Mobil Uygulama (React Native / Expo) 🔄
+- [x] **M6A:** API'ye çift kimlik doğrulama (`SmartAuth`: Web Cookie + Mobil **JWT Access Token** & **Refresh Token Rotation** + reuse detection).
+- [x] **M6B:** `Mobile/` Expo TypeScript uygulaması (SecureStore, otomatik token yenileme, yeni pembe kep/yeşil rozet logosu, 3 tema, 2 sütun Vitrin, İlan Detay, Kamera/Galeri ile İlan Ver, Favoriler, Mesajlar/Sohbet, Siparişler, Teklifler/Akıllı Eşleşmeler, Bildirimler, Profil).
+- [ ] Expo Go saha testi, Push Bildirimleri (Expo/FCM) ve Google Play (\$25) / App Store (\$99/yıl) yayını.

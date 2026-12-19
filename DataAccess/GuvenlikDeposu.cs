@@ -181,4 +181,64 @@ public sealed class GuvenlikDeposu
         var sonuc = await komut.ExecuteScalarAsync(iptal);
         return sonuc is null or DBNull ? 0 : Convert.ToInt32(sonuc);
     }
+
+    public async Task RefreshTokenOlusturAsync(
+        int kullaniciId,
+        string tokenHash,
+        string? cihazBilgisi = null,
+        int gecerlilikGun = 30,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_RefreshTokenOlustur");
+
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        komut.Parameters.Add("@CihazBilgisi", SqlDbType.NVarChar, 200).Value =
+            string.IsNullOrWhiteSpace(cihazBilgisi) ? DBNull.Value : cihazBilgisi.Trim();
+        komut.Parameters.Add("@GecerlilikGun", SqlDbType.Int).Value = gecerlilikGun;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
+    public async Task<(bool Basarili, int? KullaniciId, string Mesaj)> RefreshTokenDondurAsync(
+        string eskiTokenHash,
+        string yeniTokenHash,
+        string? cihazBilgisi = null,
+        int gecerlilikGun = 30,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_RefreshTokenDondur");
+
+        komut.Parameters.Add("@EskiTokenHash", SqlDbType.NVarChar, 128).Value = eskiTokenHash;
+        komut.Parameters.Add("@YeniTokenHash", SqlDbType.NVarChar, 128).Value = yeniTokenHash;
+        komut.Parameters.Add("@CihazBilgisi", SqlDbType.NVarChar, 200).Value =
+            string.IsNullOrWhiteSpace(cihazBilgisi) ? DBNull.Value : cihazBilgisi.Trim();
+        komut.Parameters.Add("@GecerlilikGun", SqlDbType.Int).Value = gecerlilikGun;
+
+        var idParam = new SqlParameter("@KullaniciId", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var basariliParam = new SqlParameter("@Basarili", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+        var mesajParam = new SqlParameter("@SonucMesaji", SqlDbType.NVarChar, 300) { Direction = ParameterDirection.Output };
+        komut.Parameters.Add(idParam);
+        komut.Parameters.Add(basariliParam);
+        komut.Parameters.Add(mesajParam);
+
+        await komut.ExecuteNonQueryAsync(iptal);
+        bool basarili = basariliParam.Value is true or 1;
+        int? kullaniciId = idParam.Value is int id ? id : null;
+        string mesaj = mesajParam.Value as string ?? string.Empty;
+        return (basarili, kullaniciId, mesaj);
+    }
+
+    public async Task RefreshTokenIptalEtAsync(string tokenHash, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_RefreshTokenIptalEt");
+
+        komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
 }
