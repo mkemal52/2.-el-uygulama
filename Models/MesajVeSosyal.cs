@@ -9,6 +9,7 @@ public sealed class SohbetKisisi
     public int KarsiTarafId { get; set; }
     public string KarsiTarafAdSoyad { get; set; } = string.Empty;
     public string KarsiTarafBolum { get; set; } = string.Empty;
+    public string? KarsiTarafProfilFotoYolu { get; set; }
     public DateTime SonMesajTarihi { get; set; }
     public int OkunmamisSayisi { get; set; }
     public string SonMesajIcerik { get; set; } = string.Empty;

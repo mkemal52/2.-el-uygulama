@@ -144,6 +144,15 @@ public sealed class SiparisVeMesajDeposu
         komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
 
         await using var r = await komut.ExecuteReaderAsync(iptal);
+        int fotoOrdinal = -1;
+        for (int i = 0; i < r.FieldCount; i++)
+        {
+            if (string.Equals(r.GetName(i), "KarsiTarafProfilFotoYolu", StringComparison.OrdinalIgnoreCase))
+            {
+                fotoOrdinal = i;
+                break;
+            }
+        }
         while (await r.ReadAsync(iptal))
         {
             liste.Add(new SohbetKisisi
@@ -151,6 +160,7 @@ public sealed class SiparisVeMesajDeposu
                 KarsiTarafId = r.GetInt32(r.GetOrdinal("KarsiTarafId")),
                 KarsiTarafAdSoyad = r.GetString(r.GetOrdinal("KarsiTarafAdSoyad")),
                 KarsiTarafBolum = r.GetString(r.GetOrdinal("KarsiTarafBolum")),
+                KarsiTarafProfilFotoYolu = fotoOrdinal >= 0 && !r.IsDBNull(fotoOrdinal) ? r.GetString(fotoOrdinal) : null,
                 SonMesajTarihi = r.GetDateTime(r.GetOrdinal("SonMesajTarihi")),
                 OkunmamisSayisi = r.GetInt32(r.GetOrdinal("OkunmamisSayisi")),
                 SonMesajIcerik = r.IsDBNull(r.GetOrdinal("SonMesajIcerik")) ? string.Empty : r.GetString(r.GetOrdinal("SonMesajIcerik"))

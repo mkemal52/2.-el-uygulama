@@ -281,6 +281,7 @@ public sealed record SohbetKisisiDto(
     int KarsiTarafId,
     string KarsiTarafAdSoyad,
     string KarsiTarafBolum,
+    string? KarsiTarafProfilFotoUrl,
     DateTime SonMesajTarihi,
     int OkunmamisSayisi,
     string SonMesajIcerik);

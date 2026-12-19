@@ -242,6 +242,7 @@ export interface SohbetKisisiDto {
   karsiTarafId: number;
   karsiTarafAdSoyad: string;
   karsiTarafBolum: string;
+  karsiTarafProfilFotoUrl: string | null;
   sonMesajTarihi: string;
   okunmamisSayisi: number;
   sonMesajIcerik: string;

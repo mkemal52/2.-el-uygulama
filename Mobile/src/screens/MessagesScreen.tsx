@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,8 +8,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppMenuModal } from '../components/AppMenuModal';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, messagesApi, notificationsApi } from '../lib/api';
+import { resolveMediaUrl } from '../lib/config';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export function MessagesScreen() {
   const { colors } = useTheme();
@@ -108,44 +116,56 @@ export function MessagesScreen() {
               tintColor={colors.primary}
             />
           }
-          renderItem={({ item }) => (
-            <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Pressable
-                onPress={() =>
-                  navigation.navigate('Chat', {
-                    otherUserId: item.karsiTarafId,
-                    otherUserName: item.karsiTarafAdSoyad,
-                  })
-                }
-                style={styles.rowContent}
-              >
-                <Ionicons name="person-circle-outline" size={42} color={colors.primary} />
-                <View style={{ flex: 1 }}>
-                  <View style={styles.topLine}>
-                    <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-                      {item.karsiTarafAdSoyad}
+          renderItem={({ item }) => {
+            const avatarUrl = resolveMediaUrl(item.karsiTarafProfilFotoUrl);
+            return (
+              <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Pressable
+                  onPress={() =>
+                    navigation.navigate('Chat', {
+                      otherUserId: item.karsiTarafId,
+                      otherUserName: item.karsiTarafAdSoyad,
+                      otherUserPhotoUrl: item.karsiTarafProfilFotoUrl,
+                    })
+                  }
+                  style={styles.rowContent}
+                >
+                  {avatarUrl ? (
+                    <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+                  ) : (
+                    <View style={[styles.avatarFallback, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                      <Text style={[styles.avatarInitials, { color: colors.primary }]}>
+                        {getInitials(item.karsiTarafAdSoyad)}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.topLine}>
+                      <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+                        {item.karsiTarafAdSoyad}
+                      </Text>
+                      {item.okunmamisSayisi > 0 && (
+                        <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                          <Text style={styles.badgeText}>{item.okunmamisSayisi}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
+                      {item.sonMesajIcerik}
                     </Text>
-                    {item.okunmamisSayisi > 0 && (
-                      <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                        <Text style={styles.badgeText}>{item.okunmamisSayisi}</Text>
-                      </View>
-                    )}
                   </View>
-                  <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
-                    {item.sonMesajIcerik}
-                  </Text>
-                </View>
-              </Pressable>
-              <Pressable
-                onPress={() => confirmDeleteConversation(item.karsiTarafId, item.karsiTarafAdSoyad)}
-                hitSlop={8}
-                style={[styles.trashBtn, { backgroundColor: colors.dangerBg }]}
-                accessibilityLabel="Sohbeti sil"
-              >
-                <Ionicons name="trash-outline" size={18} color={colors.danger} />
-              </Pressable>
-            </View>
-          )}
+                </Pressable>
+                <Pressable
+                  onPress={() => confirmDeleteConversation(item.karsiTarafId, item.karsiTarafAdSoyad)}
+                  hitSlop={8}
+                  style={[styles.trashBtn, { backgroundColor: colors.dangerBg }]}
+                  accessibilityLabel="Sohbeti sil"
+                >
+                  <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                </Pressable>
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={{ color: colors.muted, fontSize: 14 }}>Henüz mesajlaşman yok.</Text>
@@ -182,6 +202,9 @@ const styles = StyleSheet.create({
   btnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, borderWidth: 1 },
   rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { width: 44, height: 44, borderRadius: 22 },
+  avatarFallback: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  avatarInitials: { fontSize: 14, fontWeight: '800' },
   trashBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   topLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
   name: { fontSize: 14, fontWeight: '700', flex: 1 },

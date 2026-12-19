@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,13 +16,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, messagesApi } from '../lib/api';
+import { resolveMediaUrl } from '../lib/config';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
 
 export function ChatScreen({ route, navigation }: Props) {
-  const { otherUserId, otherUserName, ilanId } = route.params;
+  const { otherUserId, otherUserName, otherUserPhotoUrl, ilanId } = route.params;
   const { colors } = useTheme();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -66,7 +75,22 @@ export function ChatScreen({ route, navigation }: Props) {
   });
 
   useLayoutEffect(() => {
+    const avatarUrl = resolveMediaUrl(otherUserPhotoUrl);
     navigation.setOptions({
+      headerTitle: () => (
+        <View style={styles.headerTitleRow}>
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.headerAvatar} />
+          ) : (
+            <View style={styles.headerAvatarFallback}>
+              <Text style={styles.headerAvatarInitials}>{getInitials(otherUserName)}</Text>
+            </View>
+          )}
+          <Text style={styles.headerTitleText} numberOfLines={1}>
+            {otherUserName}
+          </Text>
+        </View>
+      ),
       headerRight: () => (
         <Pressable
           onPress={() => {
@@ -83,7 +107,7 @@ export function ChatScreen({ route, navigation }: Props) {
         </Pressable>
       ),
     });
-  }, [navigation, otherUserName, deleteConversationMutation]);
+  }, [navigation, otherUserName, otherUserPhotoUrl, deleteConversationMutation]);
 
   const confirmDeleteMessage = (mesajId: number) => {
     Alert.alert('Mesajı Sil', 'Bu mesajı silmek istediğine emin misin?', [
@@ -165,6 +189,18 @@ export function ChatScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 220 },
+  headerAvatar: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
+  headerAvatarFallback: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatarInitials: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  headerTitleText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', flexShrink: 1 },
   msgRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   msgTrashBtn: { padding: 4 },
   bubble: { maxWidth: '80%', borderWidth: 1, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9 },

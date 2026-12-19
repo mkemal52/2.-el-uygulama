@@ -453,6 +453,7 @@ public static class MarketplaceEndpoints
         messages.MapGet("/conversations", async (
             ClaimsPrincipal user,
             SiparisVeMesajServisi sosyalServisi,
+            WebGorselServisi gorselServisi,
             CancellationToken iptal) =>
         {
             int? kullaniciId = user.GetKullaniciId();
@@ -464,6 +465,7 @@ public static class MarketplaceEndpoints
                 k.KarsiTarafId,
                 k.KarsiTarafAdSoyad,
                 k.KarsiTarafBolum,
+                gorselServisi.UrlCevir(k.KarsiTarafProfilFotoYolu),
                 k.SonMesajTarihi,
                 k.OkunmamisSayisi,
                 k.SonMesajIcerik)).ToList();

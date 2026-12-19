@@ -1,7 +1,12 @@
 export type RootStackParamList = {
   MainTabs: undefined;
   ListingDetail: { ilanId: number };
-  Chat: { otherUserId: number; otherUserName: string; ilanId?: number | null };
+  Chat: {
+    otherUserId: number;
+    otherUserName: string;
+    otherUserPhotoUrl?: string | null;
+    ilanId?: number | null;
+  };
   Profile: undefined;
   Favorites: undefined;
   Orders: undefined;
