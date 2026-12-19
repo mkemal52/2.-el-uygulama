@@ -2,6 +2,8 @@ export type RootStackParamList = {
   MainTabs: undefined;
   ListingDetail: { ilanId: number };
   Chat: { otherUserId: number; otherUserName: string; ilanId?: number | null };
+  Profile: undefined;
+  Favorites: undefined;
   Orders: undefined;
   Offers: { initialTab?: 'teklifler' | 'eslesmeler' } | undefined;
   Notifications: undefined;
@@ -11,8 +13,6 @@ export type RootStackParamList = {
 
 export type MainTabParamList = {
   Vitrin: undefined;
-  Favori: undefined;
   IlanVer: undefined;
   Mesaj: undefined;
-  Profil: undefined;
 };

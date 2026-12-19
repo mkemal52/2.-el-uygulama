@@ -46,19 +46,15 @@ function MainTabs() {
         tabBarIcon: ({ color, size, focused }) => {
           let name: keyof typeof Ionicons.glyphMap = 'home-outline';
           if (route.name === 'Vitrin') name = focused ? 'home' : 'home-outline';
-          else if (route.name === 'Favori') name = focused ? 'heart' : 'heart-outline';
           else if (route.name === 'IlanVer') name = 'add-circle';
           else if (route.name === 'Mesaj') name = focused ? 'chatbubbles' : 'chatbubbles-outline';
-          else if (route.name === 'Profil') name = focused ? 'person' : 'person-outline';
           return <Ionicons name={name} size={route.name === 'IlanVer' ? size + 6 : size} color={color} />;
         },
       })}
     >
-      <Tab.Screen name="Vitrin" component={HomeScreen} />
-      <Tab.Screen name="Favori" component={FavoritesScreen} />
+      <Tab.Screen name="Vitrin" component={HomeScreen} options={{ title: 'Vitrin' }} />
       <Tab.Screen name="IlanVer" component={CreateListingScreen} options={{ title: 'İlan Ver' }} />
-      <Tab.Screen name="Mesaj" component={MessagesScreen} />
-      <Tab.Screen name="Profil" component={ProfileScreen} />
+      <Tab.Screen name="Mesaj" component={MessagesScreen} options={{ title: 'Mesajlar' }} />
     </Tab.Navigator>
   );
 }
@@ -80,6 +76,8 @@ function AppNavigator() {
           <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
           <Stack.Screen name="ListingDetail" component={ListingDetailScreen} options={{ title: 'İlan Detayı' }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.otherUserName })} />
+          <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profilim' }} />
+          <Stack.Screen name="Favorites" component={FavoritesScreen} options={{ title: 'Favorilerim' }} />
           <Stack.Screen name="Orders" component={OrdersScreen} options={{ title: 'Siparişlerim' }} />
           <Stack.Screen name="Offers" component={OffersScreen} options={{ title: 'Teklifler & Eşleşmeler' }} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Bildirimler' }} />

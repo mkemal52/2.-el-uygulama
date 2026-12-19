@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { AppMenuModal } from '../components/AppMenuModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { ListingCard } from '../components/ListingCard';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +33,7 @@ export function HomeScreen() {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
   const [onlyMyUniv, setOnlyMyUniv] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const myUniv =
     user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
@@ -76,17 +78,27 @@ export function HomeScreen() {
       {/* Üst Başlık */}
       <View style={[styles.header, { backgroundColor: colors.headerBg }]}>
         <BrandLogo size={34} showTagline />
-        <Pressable
-          onPress={() => navigation.navigate(user ? 'Notifications' : 'Login')}
-          style={styles.bellBtn}
-        >
-          <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-          {unreadCount > 0 && (
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-            </View>
-          )}
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => navigation.navigate(user ? 'Notifications' : 'Login')}
+            style={styles.iconBtn}
+            accessibilityLabel="Bildirimler"
+          >
+            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+              </View>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            style={styles.iconBtn}
+            accessibilityLabel="Menü"
+          >
+            <Ionicons name="menu-outline" size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
       </View>
 
       {/* İçerik */}
@@ -229,6 +241,12 @@ export function HomeScreen() {
           />
         )}
       </View>
+
+      <AppMenuModal
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        unreadCount={unreadCount}
+      />
     </SafeAreaView>
   );
 }
@@ -241,7 +259,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  bellBtn: {
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,

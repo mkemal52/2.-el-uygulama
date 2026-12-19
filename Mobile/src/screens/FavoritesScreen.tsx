@@ -1,6 +1,5 @@
 import React from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,7 +32,7 @@ export function FavoritesScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView style={[styles.center, { backgroundColor: colors.bg }]}>
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <Ionicons name="heart-outline" size={40} color={colors.muted} />
         <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 }}>
           Favorilerini görmek için giriş yap
@@ -44,15 +43,12 @@ export function FavoritesScreen() {
         >
           <Text style={styles.btnText}>Giriş Yap</Text>
         </Pressable>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.title, { color: colors.text }]}>Favorilerim</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {favQuery.isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
@@ -84,13 +80,11 @@ export function FavoritesScreen() {
           }
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
-  title: { fontSize: 20, fontWeight: '800' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   empty: { paddingVertical: 60, alignItems: 'center' },
   btn: { borderRadius: 99, paddingHorizontal: 28, paddingVertical: 12, marginTop: 14 },

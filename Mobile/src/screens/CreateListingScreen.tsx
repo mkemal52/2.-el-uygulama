@@ -16,8 +16,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { AppMenuModal } from '../components/AppMenuModal';
 import { useAuth } from '../context/AuthContext';
-import { ApiError, categoriesApi, listingsApi, mediaApi } from '../lib/api';
+import { ApiError, categoriesApi, listingsApi, mediaApi, notificationsApi } from '../lib/api';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
 
@@ -42,25 +43,52 @@ export function CreateListingScreen() {
   const [durum, setDurum] = useState('Iyi');
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
     queryFn: categoriesApi.list,
   });
 
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: notificationsApi.list,
+    enabled: Boolean(user),
+    refetchInterval: 20_000,
+  });
+  const unreadCount = (notifQuery.data ?? []).filter((n) => !n.okunduMu).length;
+
+  const menuButton = (
+    <Pressable
+      onPress={() => setMenuOpen(true)}
+      hitSlop={8}
+      style={[styles.menuBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+      accessibilityLabel="Menü"
+    >
+      <Ionicons name="menu-outline" size={22} color={colors.text} />
+    </Pressable>
+  );
+
   if (!user) {
     return (
-      <SafeAreaView style={[styles.center, { backgroundColor: colors.bg }]}>
-        <Ionicons name="lock-closed-outline" size={40} color={colors.muted} />
-        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 }}>
-          İlan vermek için giriş yapmalısın
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('Login')}
-          style={[styles.primaryBtn, { backgroundColor: colors.primary, paddingHorizontal: 28, marginTop: 14 }]}
-        >
-          <Text style={styles.primaryBtnText}>Giriş Yap</Text>
-        </Pressable>
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>İlan Ver</Text>
+          {menuButton}
+        </View>
+        <View style={styles.center}>
+          <Ionicons name="lock-closed-outline" size={40} color={colors.muted} />
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 }}>
+            İlan vermek için giriş yapmalısın
+          </Text>
+          <Pressable
+            onPress={() => navigation.navigate('Login')}
+            style={[styles.primaryBtn, { backgroundColor: colors.primary, paddingHorizontal: 28, marginTop: 14 }]}
+          >
+            <Text style={styles.primaryBtnText}>Giriş Yap</Text>
+          </Pressable>
+        </View>
+        <AppMenuModal visible={menuOpen} onClose={() => setMenuOpen(false)} unreadCount={0} />
       </SafeAreaView>
     );
   }
@@ -127,8 +155,11 @@ export function CreateListingScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Yeni İlan Oluştur</Text>
+        {menuButton}
+      </View>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.heading, { color: colors.text }]}>Yeni İlan Oluştur</Text>
 
         {/* Fotoğraf Seçimi (Kamera / Galeri) */}
         <View style={styles.photoRow}>
@@ -264,14 +295,31 @@ export function CreateListingScreen() {
           {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>İlanı Yayınla</Text>}
         </Pressable>
       </ScrollView>
+      <AppMenuModal visible={menuOpen} onClose={() => setMenuOpen(false)} unreadCount={unreadCount} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  headerTitle: { fontSize: 20, fontWeight: '800' },
+  menuBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   container: { padding: 16, gap: 10, paddingBottom: 30 },
-  heading: { fontSize: 20, fontWeight: '800', marginBottom: 4 },
   photoRow: { flexDirection: 'row', gap: 10 },
   photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, borderWidth: 1 },
   preview: { width: '100%', height: 180, borderRadius: 14 },

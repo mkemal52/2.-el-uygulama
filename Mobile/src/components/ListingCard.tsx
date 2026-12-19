@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatTRY, urunDurumuLabel, type IlanOzetDto } from '../lib/api';
 import { resolveMediaUrl } from '../lib/config';
@@ -13,6 +13,8 @@ interface Props {
 
 export function ListingCard({ ilan, onPress, onToggleFavorite }: Props) {
   const { colors } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.floor((screenWidth - 28) / 2);
   const imgUrl = resolveMediaUrl(ilan.kapakFotoUrl);
   const tutar = ilan.ilanTuru === 'SATIS' ? ilan.fiyat : ilan.maksimumButce;
   const durumText = urunDurumuLabel(ilan.urunDurumu);
@@ -22,7 +24,7 @@ export function ListingCard({ ilan, onPress, onToggleFavorite }: Props) {
       onPress={onPress}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { width: cardWidth, backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
       <View style={[styles.imageWrap, { backgroundColor: colors.surfaceAlt }]}>
@@ -95,7 +97,6 @@ export function ListingCard({ ilan, onPress, onToggleFavorite }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
     borderRadius: 16,
     borderWidth: 1,
     overflow: 'hidden',
