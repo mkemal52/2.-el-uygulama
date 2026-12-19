@@ -51,6 +51,10 @@ public sealed class Degerlendirme
     public byte Puan { get; set; }
     public string? Yorum { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
+    public int? IlanId { get; set; }
+    public string? IlanBaslik { get; set; }
+    public decimal? IlanTutar { get; set; }
+    public string? IlanKapakFotoYolu { get; set; }
 
     // Sınıf diyagramı ve ilişkisel gezinim (navigation) özellikleri
     public Siparis? Siparis { get; set; }

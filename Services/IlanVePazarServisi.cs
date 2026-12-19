@@ -482,7 +482,7 @@ public sealed class RaporVeYonetimServisi
             return IslemSonucu.Hata("Bu işlem için yönetici yetkisi gerekir.");
 
         string temizDurum = yeniDurum?.Trim() ?? string.Empty;
-        if (temizDurum is not (IlanDurumlari.Aktif or IlanDurumlari.Pasif or IlanDurumlari.Kaldirildi))
+        if (temizDurum is not (IlanDurumlari.Aktif or IlanDurumlari.Pasif or IlanDurumlari.Satildi or IlanDurumlari.Kaldirildi))
             return IslemSonucu.Hata("Geçersiz ilan durumu.");
 
         try
@@ -490,7 +490,7 @@ public sealed class RaporVeYonetimServisi
             bool guncellendi = await _raporDeposu.IlanDurumGuncelleAsync(ilanId, temizDurum, iptal);
             return guncellendi
                 ? IslemSonucu.Tamam($"İlan durumu '{temizDurum}' olarak güncellendi.")
-                : IslemSonucu.Hata("İlan bulunamadı veya satıldığı için durumu değiştirilemez.");
+                : IslemSonucu.Hata("İlan bulunamadı.");
         }
         catch (SqlException ex)
         {

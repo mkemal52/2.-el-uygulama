@@ -31,6 +31,36 @@ public static class CatalogEndpoints
             return Results.Ok(universiteler);
         });
 
+        apiV1.MapGet("/universities/directory", async (
+            IlanServisi ilanServisi,
+            CancellationToken iptal) =>
+        {
+            var aktifler = await ilanServisi.AktifUniversiteleriGetirAsync(iptal);
+            var uniMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (ad, sehir) in UniversiteDizini.TumUniversitelerVeSehirler())
+            {
+                uniMap[ad] = sehir;
+            }
+
+            foreach (string u in aktifler)
+            {
+                if (!string.IsNullOrWhiteSpace(u) && !uniMap.ContainsKey(u))
+                {
+                    string sehir = UniversiteDizini.UniversitedenSehirBul(u) ?? "Diğer";
+                    uniMap[u] = sehir;
+                }
+            }
+
+            var trComparer = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+            var universiteler = uniMap
+                .Select(kv => new UniversiteDizinOgesiDto(kv.Key, kv.Value))
+                .OrderBy(x => x.Ad, trComparer)
+                .ToList();
+
+            return Results.Ok(new UniversiteDiziniDto(UniversiteDizini.TumSehirler(), universiteler));
+        });
+
         var listings = apiV1.MapGroup("/listings");
 
         listings.MapGet("/", async (
@@ -191,7 +221,8 @@ public static class CatalogEndpoints
                 UrunDurumu = request.UrunDurumu,
                 IlanDurumu = request.IlanDurumu,
                 FotoYolu = request.FotoUrl,
-                FotografiKaldir = request.FotografiKaldir
+                FotografiKaldir = request.FotografiKaldir,
+                YoneticiMi = string.Equals(user.GetRol(), KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase)
             }, iptal);
 
             if (!sonuc.Basarili)

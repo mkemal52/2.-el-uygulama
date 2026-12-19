@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Trash2, Upload, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
   categoriesApi,
@@ -14,6 +15,7 @@ import { Button, Card, Input, Select, Textarea } from '../components/ui';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 export function ListingFormPage() {
+  const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const ilanId = id ? Number(id) : 0;
@@ -290,6 +292,7 @@ export function ListingFormPage() {
                 <option value="Aktif">Aktif</option>
                 <option value="Pasif">Pasif</option>
                 <option value="Satildi">Satıldı</option>
+                {user?.rol === 'Yonetici' && <option value="Kaldirildi">Kaldırıldı</option>}
               </Select>
             </div>
           )}

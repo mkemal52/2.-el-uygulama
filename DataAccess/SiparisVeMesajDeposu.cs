@@ -282,6 +282,15 @@ public sealed class SiparisVeMesajDeposu
         komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
 
         await using var r = await komut.ExecuteReaderAsync(iptal);
+        int ilanIdOrd = -1, ilanBaslikOrd = -1, ilanTutarOrd = -1, ilanFotoOrd = -1;
+        for (int i = 0; i < r.FieldCount; i++)
+        {
+            string col = r.GetName(i);
+            if (string.Equals(col, "IlanId", StringComparison.OrdinalIgnoreCase)) ilanIdOrd = i;
+            else if (string.Equals(col, "IlanBaslik", StringComparison.OrdinalIgnoreCase)) ilanBaslikOrd = i;
+            else if (string.Equals(col, "IlanTutar", StringComparison.OrdinalIgnoreCase)) ilanTutarOrd = i;
+            else if (string.Equals(col, "IlanKapakFotoYolu", StringComparison.OrdinalIgnoreCase)) ilanFotoOrd = i;
+        }
         while (await r.ReadAsync(iptal))
         {
             liste.Add(new Degerlendirme
@@ -292,7 +301,11 @@ public sealed class SiparisVeMesajDeposu
                 DegerlendirenAdSoyad = r.GetString(r.GetOrdinal("DegerlendirenAdSoyad")),
                 Puan = r.GetByte(r.GetOrdinal("Puan")),
                 Yorum = r.IsDBNull(r.GetOrdinal("Yorum")) ? null : r.GetString(r.GetOrdinal("Yorum")),
-                OlusturmaTarihi = r.GetDateTime(r.GetOrdinal("OlusturmaTarihi"))
+                OlusturmaTarihi = r.GetDateTime(r.GetOrdinal("OlusturmaTarihi")),
+                IlanId = ilanIdOrd >= 0 && !r.IsDBNull(ilanIdOrd) ? r.GetInt32(ilanIdOrd) : null,
+                IlanBaslik = ilanBaslikOrd >= 0 && !r.IsDBNull(ilanBaslikOrd) ? r.GetString(ilanBaslikOrd) : null,
+                IlanTutar = ilanTutarOrd >= 0 && !r.IsDBNull(ilanTutarOrd) ? r.GetDecimal(ilanTutarOrd) : null,
+                IlanKapakFotoYolu = ilanFotoOrd >= 0 && !r.IsDBNull(ilanFotoOrd) ? r.GetString(ilanFotoOrd) : null
             });
         }
         return liste;

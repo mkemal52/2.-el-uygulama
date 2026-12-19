@@ -154,6 +154,7 @@ export interface SaticiSiralamasiDto {
   kullaniciId: number;
   adSoyad: string;
   universite: string;
+  sehir: string | null;
   bolum: string;
   profilFotoUrl: string | null;
   toplamSatisSayisi: number;
@@ -170,6 +171,20 @@ export interface DegerlendirmeDto {
   puan: number;
   yorum: string | null;
   olusturmaTarihi: string;
+  ilanId: number | null;
+  ilanBaslik: string | null;
+  ilanTutar: number | null;
+  ilanKapakFotoUrl: string | null;
+}
+
+export interface UniversiteDizinOgesiDto {
+  ad: string;
+  sehir: string;
+}
+
+export interface UniversiteDiziniDto {
+  sehirler: string[];
+  universiteler: UniversiteDizinOgesiDto[];
 }
 
 export interface TeklifGonderPayload {
@@ -426,6 +441,7 @@ export const categoriesApi = {
 
 export const universitiesApi = {
   list: () => apiFetch<string[]>('/api/v1/universities'),
+  directory: () => apiFetch<UniversiteDiziniDto>('/api/v1/universities/directory'),
 };
 
 export const listingsApi = {

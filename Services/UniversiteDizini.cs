@@ -311,4 +311,262 @@ public static class UniversiteDizini
         string[] kelimeler = adSoyad.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return string.Join(' ', kelimeler);
     }
+
+    private static readonly string[] TumIller =
+    {
+        "Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Aksaray", "Amasya", "Ankara", "Antalya",
+        "Ardahan", "Artvin", "Aydın", "Balıkesir", "Bartın", "Batman", "Bayburt", "Bilecik",
+        "Bingöl", "Bitlis", "Bolu", "Burdur", "Bursa", "Çanakkale", "Çankırı", "Çorum",
+        "Denizli", "Diyarbakır", "Düzce", "Edirne", "Elazığ", "Erzincan", "Erzurum", "Eskişehir",
+        "Gaziantep", "Giresun", "Gümüşhane", "Hakkari", "Hatay", "Iğdır", "Isparta", "İstanbul",
+        "İzmir", "Kahramanmaraş", "Karabük", "Karaman", "Kars", "Kastamonu", "Kayseri", "Kırıkkale",
+        "Kırklareli", "Kırşehir", "Kilis", "Kocaeli", "Konya", "Kütahya", "Malatya", "Manisa",
+        "Mardin", "Mersin", "Muğla", "Muş", "Nevşehir", "Niğde", "Ordu", "Osmaniye",
+        "Rize", "Sakarya", "Samsun", "Şanlıurfa", "Siirt", "Sinop", "Şırnak", "Sivas",
+        "Tekirdağ", "Tokat", "Trabzon", "Tunceli", "Uşak", "Van", "Yalova", "Yozgat", "Zonguldak"
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> UniversiteSehirleri =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // Devlet Üniversiteleri
+            ["Burdur Mehmet Akif Ersoy Üniversitesi (MAKÜ)"] = "Burdur",
+            ["İstanbul Teknik Üniversitesi (İTÜ)"] = "İstanbul",
+            ["Orta Doğu Teknik Üniversitesi (ODTÜ)"] = "Ankara",
+            ["Boğaziçi Üniversitesi"] = "İstanbul",
+            ["Hacettepe Üniversitesi"] = "Ankara",
+            ["Ankara Üniversitesi"] = "Ankara",
+            ["İstanbul Üniversitesi"] = "İstanbul",
+            ["İstanbul Üniversitesi-Cerrahpaşa"] = "İstanbul",
+            ["Ege Üniversitesi"] = "İzmir",
+            ["Dokuz Eylül Üniversitesi"] = "İzmir",
+            ["Gazi Üniversitesi"] = "Ankara",
+            ["Yıldız Teknik Üniversitesi (YTÜ)"] = "İstanbul",
+            ["Marmara Üniversitesi"] = "İstanbul",
+            ["Akdeniz Üniversitesi"] = "Antalya",
+            ["Selçuk Üniversitesi"] = "Konya",
+            ["Süleyman Demirel Üniversitesi"] = "Isparta",
+            ["Pamukkale Üniversitesi"] = "Denizli",
+            ["Anadolu Üniversitesi"] = "Eskişehir",
+            ["Eskişehir Teknik Üniversitesi"] = "Eskişehir",
+            ["Eskişehir Osmangazi Üniversitesi"] = "Eskişehir",
+            ["Sakarya Üniversitesi"] = "Sakarya",
+            ["Kocaeli Üniversitesi"] = "Kocaeli",
+            ["Bursa Uludağ Üniversitesi"] = "Bursa",
+            ["Erciyes Üniversitesi"] = "Kayseri",
+            ["Çukurova Üniversitesi"] = "Adana",
+            ["Karadeniz Teknik Üniversitesi"] = "Trabzon",
+            ["Atatürk Üniversitesi"] = "Erzurum",
+            ["Fırat Üniversitesi"] = "Elazığ",
+            ["Ondokuz Mayıs Üniversitesi"] = "Samsun",
+            ["İnönü Üniversitesi"] = "Malatya",
+            ["Mersin Üniversitesi"] = "Mersin",
+            ["Gaziantep Üniversitesi"] = "Gaziantep",
+            ["İzmir Yüksek Teknoloji Enstitüsü"] = "İzmir",
+            ["Gebze Teknik Üniversitesi"] = "Kocaeli",
+            ["İstanbul Medeniyet Üniversitesi"] = "İstanbul",
+            ["Tarsus Üniversitesi"] = "Mersin",
+            ["Muğla Sıtkı Koçman Üniversitesi"] = "Muğla",
+            ["Aydın Adnan Menderes Üniversitesi"] = "Aydın",
+            ["Manisa Celal Bayar Üniversitesi"] = "Manisa",
+            ["Balıkesir Üniversitesi"] = "Balıkesir",
+            ["Çanakkale Onsekiz Mart Üniversitesi"] = "Çanakkale",
+            ["Trakya Üniversitesi"] = "Edirne",
+            ["Kütahya Dumlupınar Üniversitesi"] = "Kütahya",
+            ["Afyon Kocatepe Üniversitesi"] = "Afyonkarahisar",
+            ["Afyonkarahisar Sağlık Bilimleri Üniversitesi"] = "Afyonkarahisar",
+            ["Uşak Üniversitesi"] = "Uşak",
+            ["Karamanoğlu Mehmetbey Üniversitesi"] = "Karaman",
+            ["Necmettin Erbakan Üniversitesi"] = "Konya",
+            ["Alanya Alaaddin Keykubat Üniversitesi"] = "Antalya",
+            ["Isparta Uygulamalı Bilimler Üniversitesi"] = "Isparta",
+            ["Sakarya Uygulamalı Bilimler Üniversitesi"] = "Sakarya",
+            ["Düzce Üniversitesi"] = "Düzce",
+            ["Bolu Abant İzzet Baysal Üniversitesi"] = "Bolu",
+            ["Karabük Üniversitesi"] = "Karabük",
+            ["Bartın Üniversitesi"] = "Bartın",
+            ["Zonguldak Bülent Ecevit Üniversitesi"] = "Zonguldak",
+            ["Kastamonu Üniversitesi"] = "Kastamonu",
+            ["Sinop Üniversitesi"] = "Sinop",
+            ["Hitit Üniversitesi"] = "Çorum",
+            ["Amasya Üniversitesi"] = "Amasya",
+            ["Tokat Gaziosmanpaşa Üniversitesi"] = "Tokat",
+            ["Sivas Bilim ve Teknoloji Üniversitesi"] = "Sivas",
+            ["Sivas Cumhuriyet Üniversitesi"] = "Sivas",
+            ["Yozgat Bozok Üniversitesi"] = "Yozgat",
+            ["Kırşehir Ahi Evran Üniversitesi"] = "Kırşehir",
+            ["Nevşehir Hacı Bektaş Veli Üniversitesi"] = "Nevşehir",
+            ["Aksaray Üniversitesi"] = "Aksaray",
+            ["Niğde Ömer Halisdemir Üniversitesi"] = "Niğde",
+            ["Ordu Üniversitesi"] = "Ordu",
+            ["Giresun Üniversitesi"] = "Giresun",
+            ["Trabzon Üniversitesi"] = "Trabzon",
+            ["Recep Tayyip Erdoğan Üniversitesi"] = "Rize",
+            ["Artvin Çoruh Üniversitesi"] = "Artvin",
+            ["Gümüşhane Üniversitesi"] = "Gümüşhane",
+            ["Bayburt Üniversitesi"] = "Bayburt",
+            ["Erzincan Binali Yıldırım Üniversitesi"] = "Erzincan",
+            ["Erzurum Teknik Üniversitesi"] = "Erzurum",
+            ["Kafkas Üniversitesi"] = "Kars",
+            ["Ağrı İbrahim Çeçen Üniversitesi"] = "Ağrı",
+            ["Iğdır Üniversitesi"] = "Iğdır",
+            ["Van Yüzüncü Yıl Üniversitesi"] = "Van",
+            ["Bingöl Üniversitesi"] = "Bingöl",
+            ["Muş Alparslan Üniversitesi"] = "Muş",
+            ["Bitlis Eren Üniversitesi"] = "Bitlis",
+            ["Siirt Üniversitesi"] = "Siirt",
+            ["Batman Üniversitesi"] = "Batman",
+            ["Şırnak Üniversitesi"] = "Şırnak",
+            ["Hakkari Üniversitesi"] = "Hakkari",
+            ["Mardin Artuklu Üniversitesi"] = "Mardin",
+            ["Dicle Üniversitesi"] = "Diyarbakır",
+            ["Harran Üniversitesi"] = "Şanlıurfa",
+            ["Adıyaman Üniversitesi"] = "Adıyaman",
+            ["Kahramanmaraş Sütçü İmam Üniversitesi"] = "Kahramanmaraş",
+            ["Kahramanmaraş İstiklal Üniversitesi"] = "Kahramanmaraş",
+            ["Osmaniye Korkut Ata Üniversitesi"] = "Osmaniye",
+            ["Hatay Mustafa Kemal Üniversitesi"] = "Hatay",
+            ["İskenderun Teknik Üniversitesi"] = "Hatay",
+            ["Kilis 7 Aralık Üniversitesi"] = "Kilis",
+            ["Adana Alparslan Türkeş Bilim ve Teknoloji Üniversitesi"] = "Adana",
+            ["Malatya Turgut Özal Üniversitesi"] = "Malatya",
+            ["Kayseri Üniversitesi"] = "Kayseri",
+            ["Kırıkkale Üniversitesi"] = "Kırıkkale",
+            ["Çankırı Karatekin Üniversitesi"] = "Çankırı",
+            ["Ankara Yıldırım Beyazıt Üniversitesi"] = "Ankara",
+            ["Ankara Sosyal Bilimler Üniversitesi"] = "Ankara",
+            ["Ankara Hacı Bayram Veli Üniversitesi"] = "Ankara",
+            ["Mimar Sinan Güzel Sanatlar Üniversitesi"] = "İstanbul",
+            ["Galatasaray Üniversitesi"] = "İstanbul",
+            ["Türk-Alman Üniversitesi"] = "İstanbul",
+            ["İzmir Bakırçay Üniversitesi"] = "İzmir",
+            ["İzmir Demokrasi Üniversitesi"] = "İzmir",
+            ["İzmir Katip Çelebi Üniversitesi"] = "İzmir",
+            ["Bursa Teknik Üniversitesi"] = "Bursa",
+            ["Bandırma Onyedi Eylül Üniversitesi"] = "Balıkesir",
+            ["Tekirdağ Namık Kemal Üniversitesi"] = "Tekirdağ",
+            ["Kırklareli Üniversitesi"] = "Kırklareli",
+            ["Yalova Üniversitesi"] = "Yalova",
+            ["Bilecik Şeyh Edebali Üniversitesi"] = "Bilecik",
+            ["Samsun Üniversitesi"] = "Samsun",
+            ["Munzur Üniversitesi"] = "Tunceli",
+            ["Kütahya Sağlık Bilimleri Üniversitesi"] = "Kütahya",
+            ["Konya Teknik Üniversitesi"] = "Konya",
+            ["Sağlık Bilimleri Üniversitesi"] = "İstanbul",
+            ["Milli Savunma Üniversitesi"] = "İstanbul",
+            ["Polis Akademisi"] = "Ankara",
+            ["Ardahan Üniversitesi"] = "Ardahan",
+
+            // Vakıf Üniversiteleri
+            ["İhsan Doğramacı Bilkent Üniversitesi"] = "Ankara",
+            ["Koç Üniversitesi"] = "İstanbul",
+            ["Sabancı Üniversitesi"] = "İstanbul",
+            ["TOBB Ekonomi ve Teknoloji Üniversitesi"] = "Ankara",
+            ["Özyeğin Üniversitesi"] = "İstanbul",
+            ["Bahçeşehir Üniversitesi"] = "İstanbul",
+            ["Başkent Üniversitesi"] = "Ankara",
+            ["Yeditepe Üniversitesi"] = "İstanbul",
+            ["Maltepe Üniversitesi"] = "İstanbul",
+            ["İstanbul Kültür Üniversitesi"] = "İstanbul",
+            ["Kadir Has Üniversitesi"] = "İstanbul",
+            ["İstanbul Bilgi Üniversitesi"] = "İstanbul",
+            ["Işık Üniversitesi"] = "İstanbul",
+            ["İstanbul Okan Üniversitesi"] = "İstanbul",
+            ["İstanbul Aydın Üniversitesi"] = "İstanbul",
+            ["İstanbul Gelişim Üniversitesi"] = "İstanbul",
+            ["İstanbul Medipol Üniversitesi"] = "İstanbul",
+            ["Acıbadem Mehmet Ali Aydınlar Üniversitesi"] = "İstanbul",
+            ["Bezmialem Vakıf Üniversitesi"] = "İstanbul",
+            ["Biruni Üniversitesi"] = "İstanbul",
+            ["Haliç Üniversitesi"] = "İstanbul",
+            ["Üsküdar Üniversitesi"] = "İstanbul",
+            ["İstanbul Nişantaşı Üniversitesi"] = "İstanbul",
+            ["Altınbaş Üniversitesi"] = "İstanbul",
+            ["İstinye Üniversitesi"] = "İstanbul",
+            ["Fenerbahçe Üniversitesi"] = "İstanbul",
+            ["İstanbul Ticaret Üniversitesi"] = "İstanbul",
+            ["İstanbul Arel Üniversitesi"] = "İstanbul",
+            ["İstanbul Beykent Üniversitesi"] = "İstanbul",
+            ["Doğuş Üniversitesi"] = "İstanbul",
+            ["İstanbul Esenyurt Üniversitesi"] = "İstanbul",
+            ["Fatih Sultan Mehmet Vakıf Üniversitesi"] = "İstanbul",
+            ["İstanbul Gedik Üniversitesi"] = "İstanbul",
+            ["İstanbul Sabahattin Zaim Üniversitesi"] = "İstanbul",
+            ["MEF Üniversitesi"] = "İstanbul",
+            ["Pîrî Reis Üniversitesi"] = "İstanbul",
+            ["İstanbul Rumeli Üniversitesi"] = "İstanbul",
+            ["İstanbul Yeni Yüzyıl Üniversitesi"] = "İstanbul",
+            ["İstanbul Topkapı Üniversitesi"] = "İstanbul",
+            ["İstanbul Kent Üniversitesi"] = "İstanbul",
+            ["İstanbul Galata Üniversitesi"] = "İstanbul",
+            ["İstanbul Atlas Üniversitesi"] = "İstanbul",
+            ["Yaşar Üniversitesi"] = "İzmir",
+            ["İzmir Ekonomi Üniversitesi"] = "İzmir",
+            ["İzmir Tınaztepe Üniversitesi"] = "İzmir",
+            ["Atılım Üniversitesi"] = "Ankara",
+            ["Çankaya Üniversitesi"] = "Ankara",
+            ["TED Üniversitesi"] = "Ankara",
+            ["Ufuk Üniversitesi"] = "Ankara",
+            ["OSTİM Teknik Üniversitesi"] = "Ankara",
+            ["Lokman Hekim Üniversitesi"] = "Ankara",
+            ["Türk Hava Kurumu Üniversitesi"] = "Ankara",
+            ["Yüksek İhtisas Üniversitesi"] = "Ankara",
+            ["Toros Üniversitesi"] = "Mersin",
+            ["Çağ Üniversitesi"] = "Mersin",
+            ["Antalya Bilim Üniversitesi"] = "Antalya",
+            ["KTO Karatay Üniversitesi"] = "Konya",
+            ["Konya Gıda ve Tarım Üniversitesi"] = "Konya",
+            ["Hasan Kalyoncu Üniversitesi"] = "Gaziantep",
+            ["SANKO Üniversitesi"] = "Gaziantep",
+            ["Kapadokya Üniversitesi"] = "Nevşehir",
+            ["Nuh Naci Yazgan Üniversitesi"] = "Kayseri",
+            ["Mudanya Üniversitesi"] = "Bursa",
+            ["Demiroğlu Bilim Üniversitesi"] = "İstanbul",
+        };
+
+    /// <summary>
+    /// Verilen üniversite adından bulunduğu ili çözümler; sözlükte yoksa ad içinde 81 ilden biri aranır.
+    /// </summary>
+    public static string? UniversitedenSehirBul(string? universite)
+    {
+        if (string.IsNullOrWhiteSpace(universite))
+            return null;
+
+        string temiz = universite.Trim();
+        if (UniversiteSehirleri.TryGetValue(temiz, out string? sehir))
+            return sehir;
+
+        foreach (string il in TumIller)
+        {
+            if (temiz.Contains(il, StringComparison.CurrentCultureIgnoreCase))
+                return il;
+        }
+
+        // Eski/kısa biçim eşleşmesi (ör. "Mehmet Akif Ersoy" / "MAKÜ")
+        if (temiz.Contains("MAKÜ", StringComparison.CurrentCultureIgnoreCase) ||
+            temiz.Contains("Mehmet Akif Ersoy", StringComparison.CurrentCultureIgnoreCase))
+            return "Burdur";
+        if (temiz.Contains("ODTÜ", StringComparison.CurrentCultureIgnoreCase))
+            return "Ankara";
+        if (temiz.Contains("İTÜ", StringComparison.CurrentCultureIgnoreCase) ||
+            temiz.Contains("YTÜ", StringComparison.CurrentCultureIgnoreCase))
+            return "İstanbul";
+
+        return null;
+    }
+
+    /// <summary>
+    /// Türkiye'deki üniversite bulunan 81 ilin Türkçe alfabetik listesini döndürür.
+    /// </summary>
+    public static IReadOnlyList<string> TumSehirler() =>
+        TumIller.OrderBy(x => x, StringComparer.Create(TurkceKultur, ignoreCase: true)).ToList();
+
+    /// <summary>
+    /// Kayıtlı tüm üniversitelerin (ad, şehir) çiftlerini Türkçe alfabetik sırayla döndürür.
+    /// </summary>
+    public static IReadOnlyList<(string Ad, string Sehir)> TumUniversitelerVeSehirler() =>
+        UniversiteSehirleri
+            .Select(kv => (Ad: kv.Key, Sehir: kv.Value))
+            .OrderBy(x => x.Ad, StringComparer.Create(TurkceKultur, ignoreCase: true))
+            .ToList();
 }

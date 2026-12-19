@@ -116,21 +116,43 @@ public static class MarketplaceEndpoints
 
         // ----------------------------------------------- Satıcı Sıralaması & Profiller
         apiV1.MapGet("/leaderboard", async (
+            string? sehir,
+            string? universite,
             RaporVeYonetimServisi raporServisi,
             WebGorselServisi gorselServisi,
             CancellationToken iptal) =>
         {
             var liste = await raporServisi.EnCokSatanOgrencileriGetirAsync(iptal);
-            var dto = liste.Select(s => new SaticiSiralamasiDto(
-                s.KullaniciId,
-                s.AdSoyad,
-                s.Universite,
-                s.Bolum,
-                gorselServisi.UrlCevir(s.ProfilFotoYolu),
-                s.ToplamSatisSayisi,
-                s.ToplamSatisCirosu,
-                s.OrtalamaPuan,
-                s.DegerlendirmeSayisi)).ToList();
+            var trCompare = System.Globalization.CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+
+            var dto = liste
+                .Select(s => new SaticiSiralamasiDto(
+                    s.KullaniciId,
+                    s.AdSoyad,
+                    s.Universite,
+                    UniversiteDizini.UniversitedenSehirBul(s.Universite),
+                    s.Bolum,
+                    gorselServisi.UrlCevir(s.ProfilFotoYolu),
+                    s.ToplamSatisSayisi,
+                    s.ToplamSatisCirosu,
+                    s.OrtalamaPuan,
+                    s.DegerlendirmeSayisi))
+                .Where(s =>
+                {
+                    if (!string.IsNullOrWhiteSpace(sehir))
+                    {
+                        if (string.IsNullOrWhiteSpace(s.Sehir)) return false;
+                        if (trCompare.Compare(s.Sehir.Trim(), sehir.Trim(), System.Globalization.CompareOptions.IgnoreCase) != 0)
+                            return false;
+                    }
+                    if (!string.IsNullOrWhiteSpace(universite))
+                    {
+                        if (trCompare.Compare(s.Universite.Trim(), universite.Trim(), System.Globalization.CompareOptions.IgnoreCase) != 0)
+                            return false;
+                    }
+                    return true;
+                })
+                .ToList();
 
             return Results.Ok(dto);
         });
@@ -163,6 +185,7 @@ public static class MarketplaceEndpoints
         sellers.MapGet("/{id:int}/reviews", async (
             int id,
             SiparisVeMesajServisi sosyalServisi,
+            WebGorselServisi gorselServisi,
             CancellationToken iptal) =>
         {
             var liste = await sosyalServisi.KullaniciDegerlendirmeleriniGetirAsync(id, iptal);
@@ -173,7 +196,11 @@ public static class MarketplaceEndpoints
                 d.DegerlendirenAdSoyad,
                 d.Puan,
                 d.Yorum,
-                d.OlusturmaTarihi)).ToList();
+                d.OlusturmaTarihi,
+                d.IlanId,
+                d.IlanBaslik,
+                d.IlanTutar,
+                gorselServisi.UrlCevir(d.IlanKapakFotoYolu))).ToList();
             return Results.Ok(dto);
         });
 

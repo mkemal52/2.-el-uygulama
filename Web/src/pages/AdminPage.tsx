@@ -633,51 +633,53 @@ export function AdminPage() {
                       {formatTurkishDate(i.olusturmaTarihi)}
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      {i.ilanDurumu === 'Satildi' ? (
-                        <span className="text-[11px] text-[var(--muted)]">Satıldı</span>
-                      ) : (
-                        <div className="flex flex-wrap justify-end gap-1.5">
-                          {i.ilanDurumu !== 'Aktif' && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              disabled={listingStatusMutation.isPending}
-                              onClick={() =>
-                                listingStatusMutation.mutate({ id: i.ilanId, durum: 'Aktif' })
-                              }
-                            >
-                              <PlayCircle className="h-3.5 w-3.5" />
-                              Yayına Al
-                            </Button>
-                          )}
-                          {i.ilanDurumu === 'Aktif' && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={listingStatusMutation.isPending}
-                              onClick={() =>
-                                listingStatusMutation.mutate({ id: i.ilanId, durum: 'Pasif' })
-                              }
-                            >
-                              <PauseCircle className="h-3.5 w-3.5" />
-                              Pasife Al
-                            </Button>
-                          )}
-                          {i.ilanDurumu !== 'Kaldirildi' && (
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              disabled={listingStatusMutation.isPending}
-                              onClick={() =>
-                                listingStatusMutation.mutate({ id: i.ilanId, durum: 'Kaldirildi' })
-                              }
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Kaldır
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        <Link to={`/ilan/${i.ilanId}/duzenle`}>
+                          <Button size="sm" variant="outline">
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Düzenle
+                          </Button>
+                        </Link>
+                        {i.ilanDurumu !== 'Aktif' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={listingStatusMutation.isPending}
+                            onClick={() =>
+                              listingStatusMutation.mutate({ id: i.ilanId, durum: 'Aktif' })
+                            }
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            Yayına Al
+                          </Button>
+                        )}
+                        {i.ilanDurumu === 'Aktif' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={listingStatusMutation.isPending}
+                            onClick={() =>
+                              listingStatusMutation.mutate({ id: i.ilanId, durum: 'Pasif' })
+                            }
+                          >
+                            <PauseCircle className="h-3.5 w-3.5" />
+                            Pasife Al
+                          </Button>
+                        )}
+                        {i.ilanDurumu !== 'Kaldirildi' && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={listingStatusMutation.isPending}
+                            onClick={() =>
+                              listingStatusMutation.mutate({ id: i.ilanId, durum: 'Kaldirildi' })
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Kaldır
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

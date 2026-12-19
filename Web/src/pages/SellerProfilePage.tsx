@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Award, MessageSquare, Star, User } from 'lucide-react';
+import { ArrowLeft, Award, MessageSquare, Package, Star, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { formatTurkishDate, sellersApi } from '../lib/api';
+import { formatTRY, formatTurkishDate, sellersApi } from '../lib/api';
 import { ListingCard } from '../components/ListingCard';
 import { Button, Card, Skeleton } from '../components/ui';
 
@@ -156,10 +156,17 @@ export function SellerProfilePage() {
       ) : reviewsQuery.data && reviewsQuery.data.length > 0 ? (
         <div className="space-y-3">
           {reviewsQuery.data.map((rev) => (
-            <Card key={rev.degerlendirmeId} className="p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">{rev.degerlendirenAdSoyad}</span>
-                <div className="flex items-center gap-1 text-[var(--warning)]">
+            <Card key={rev.degerlendirmeId} className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold">{rev.degerlendirenAdSoyad}</span>
+                    <span className="text-[11px] text-[var(--muted)]">
+                      {formatTurkishDate(rev.olusturmaTarihi)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5 text-[var(--warning)]">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <Star
                       key={idx}
@@ -168,10 +175,40 @@ export function SellerProfilePage() {
                   ))}
                 </div>
               </div>
-              {rev.yorum && <p className="mt-2 text-sm text-[var(--text)]/90">{rev.yorum}</p>}
-              <p className="mt-1.5 text-[11px] text-[var(--muted)]">
-                {formatTurkishDate(rev.olusturmaTarihi)}
-              </p>
+
+              {rev.yorum && <p className="text-sm text-[var(--text)]/90">{rev.yorum}</p>}
+
+              {rev.ilanId && rev.ilanBaslik && (
+                <Link
+                  to={`/ilan/${rev.ilanId}`}
+                  className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)]/70 p-2.5 transition-colors hover:border-[var(--primary)]/50"
+                >
+                  {rev.ilanKapakFotoUrl ? (
+                    <img
+                      src={rev.ilanKapakFotoUrl}
+                      alt={rev.ilanBaslik}
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[var(--border)] object-cover bg-[var(--surface)]"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]">
+                      <Package className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      Satılan İlan
+                    </p>
+                    <p className="truncate text-xs font-bold text-[var(--text)]">
+                      {rev.ilanBaslik}
+                    </p>
+                  </div>
+                  {rev.ilanTutar !== null && (
+                    <span className="shrink-0 text-xs font-extrabold text-[var(--primary)]">
+                      {formatTRY(rev.ilanTutar)}
+                    </span>
+                  )}
+                </Link>
+              )}
             </Card>
           ))}
         </div>

@@ -175,6 +175,7 @@ public sealed record SaticiSiralamasiDto(
     int KullaniciId,
     string AdSoyad,
     string Universite,
+    string? Sehir,
     string Bolum,
     string? ProfilFotoUrl,
     int ToplamSatisSayisi,
@@ -189,7 +190,17 @@ public sealed record DegerlendirmeDto(
     string DegerlendirenAdSoyad,
     byte Puan,
     string? Yorum,
-    DateTime OlusturmaTarihi);
+    DateTime OlusturmaTarihi,
+    int? IlanId,
+    string? IlanBaslik,
+    decimal? IlanTutar,
+    string? IlanKapakFotoUrl);
+
+public sealed record UniversiteDizinOgesiDto(string Ad, string Sehir);
+
+public sealed record UniversiteDiziniDto(
+    IReadOnlyList<string> Sehirler,
+    IReadOnlyList<UniversiteDizinOgesiDto> Universiteler);
 
 // --- Teklifler ve Akıllı Eşleşmeler ---
 
