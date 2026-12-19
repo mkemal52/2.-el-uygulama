@@ -36,6 +36,7 @@ export function ListingDetailPage() {
   const queryClient = useQueryClient();
 
   const [selectedFotoUrl, setSelectedFotoUrl] = useState<string | null>(null);
+  const [sellerAvatarFailed, setSellerAvatarFailed] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -388,16 +389,30 @@ export function ListingDetailPage() {
           <Link to={`/satici/${ilan.kullaniciId}`} className="block">
             <Card className="p-5 transition-colors hover:border-[var(--primary)]/50">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">
-                    <User className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">{ilan.saticiAdSoyad}</p>
-                    <p className="text-xs text-[var(--muted)]">{ilan.saticiBolum}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  {ilan.saticiProfilFotoUrl && !sellerAvatarFailed ? (
+                    <img
+                      src={ilan.saticiProfilFotoUrl}
+                      alt={ilan.saticiAdSoyad}
+                      onError={() => setSellerAvatarFailed(true)}
+                      className="h-11 w-11 shrink-0 rounded-full border border-[var(--border)] object-cover bg-[var(--surface-alt)]"
+                    />
+                  ) : (
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">
+                      <User className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{ilan.saticiAdSoyad}</p>
+                    <p className="truncate text-xs text-[var(--muted)]">{ilan.saticiBolum}</p>
+                    {ilan.saticiUniversite && (
+                      <p className="truncate text-[11px] text-[var(--muted)]">
+                        {ilan.saticiUniversite}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <span className="text-xs font-medium text-[var(--primary)]">Profili Gör →</span>
+                <span className="shrink-0 text-xs font-medium text-[var(--primary)]">Profili Gör →</span>
               </div>
             </Card>
           </Link>

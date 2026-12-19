@@ -92,6 +92,7 @@ export function ListingDetailScreen({ route, navigation }: Props) {
       navigation.navigate('Chat', {
         otherUserId: detailQuery.data!.kullaniciId,
         otherUserName: detailQuery.data!.saticiAdSoyad,
+        otherUserPhotoUrl: detailQuery.data!.saticiProfilFotoUrl ?? null,
         ilanId,
       });
     },
@@ -157,7 +158,14 @@ export function ListingDetailScreen({ route, navigation }: Props) {
           <Text style={[styles.desc, { color: colors.text }]}>{ilan.aciklama}</Text>
 
           <View style={[styles.sellerCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Ionicons name="person-circle-outline" size={38} color={colors.primary} />
+            {ilan.saticiProfilFotoUrl ? (
+              <Image
+                source={{ uri: resolveMediaUrl(ilan.saticiProfilFotoUrl) ?? undefined }}
+                style={{ width: 40, height: 40, borderRadius: 20 }}
+              />
+            ) : (
+              <Ionicons name="person-circle-outline" size={40} color={colors.primary} />
+            )}
             <View style={{ flex: 1 }}>
               <Text style={[styles.sellerName, { color: colors.text }]}>{ilan.saticiAdSoyad}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>

@@ -57,6 +57,7 @@ export interface IlanOzetDto {
 
 export interface IlanDetayDto extends IlanOzetDto {
   fotograflar: IlanFotoDto[];
+  saticiProfilFotoUrl?: string | null;
 }
 
 export interface SayfaliResponse<T> {

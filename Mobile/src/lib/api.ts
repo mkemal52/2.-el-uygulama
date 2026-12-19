@@ -111,6 +111,7 @@ export interface IlanOzetDto {
 
 export interface IlanDetayDto extends IlanOzetDto {
   fotograflar: { fotoId: number; url: string; kapakMi: boolean }[];
+  saticiProfilFotoUrl?: string | null;
 }
 
 export interface SayfaliResponse<T> {

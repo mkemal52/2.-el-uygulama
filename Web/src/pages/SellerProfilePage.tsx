@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Award, MessageSquare, Package, Star, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -9,9 +9,19 @@ import { Button, Card, Skeleton } from '../components/ui';
 
 export function SellerProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const saticiId = Number(id);
   const { user } = useAuth();
   const [tab, setTab] = useState<'ilanlar' | 'degerlendirmeler'>('ilanlar');
+
+  const handleBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx;
+    if (typeof idx === 'number' && idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
 
   const sellerQuery = useQuery({
     queryKey: ['sellers', saticiId],
@@ -58,13 +68,14 @@ export function SellerProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <Link
-        to="/siralama"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)]"
+      <button
+        type="button"
+        onClick={handleBack}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" />
         Geri Dön
-      </Link>
+      </button>
 
       <Card className="p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

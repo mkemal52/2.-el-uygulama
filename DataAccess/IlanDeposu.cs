@@ -256,6 +256,7 @@ public sealed class IlanDeposu
     internal static Ilan OkuyucudanIlanOlustur(SqlDataReader r)
     {
         int univOrdinal = KolonSirasi(r, "SaticiUniversite");
+        int saticiFotoOrdinal = KolonSirasi(r, "SaticiProfilFotoYolu");
         return new Ilan
         {
             // GetOrdinal("..."): Sütunun tablodaki sıra numarasını adına göre bulur
@@ -266,6 +267,7 @@ public sealed class IlanDeposu
             SaticiOgrenciNo = r.IsDBNull(r.GetOrdinal("SaticiOgrenciNo")) ? null : r.GetString(r.GetOrdinal("SaticiOgrenciNo")),
             SaticiUniversite = univOrdinal >= 0 && !r.IsDBNull(univOrdinal) ? r.GetString(univOrdinal) : string.Empty,
             SaticiBolum = r.GetString(r.GetOrdinal("SaticiBolum")),
+            SaticiProfilFotoYolu = saticiFotoOrdinal >= 0 && !r.IsDBNull(saticiFotoOrdinal) ? r.GetString(saticiFotoOrdinal) : null,
             KategoriId = r.GetInt32(r.GetOrdinal("KategoriId")),
             KategoriAdi = r.GetString(r.GetOrdinal("KategoriAdi")),
             IlanTuru = r.GetString(r.GetOrdinal("IlanTuru")),

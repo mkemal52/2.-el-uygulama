@@ -134,7 +134,8 @@ public sealed record IlanDetayDto(
     DateTime? GuncellemeTarihi,
     string? KapakFotoUrl,
     bool FavorideMi,
-    IReadOnlyList<IlanFotoDto> Fotograflar);
+    IReadOnlyList<IlanFotoDto> Fotograflar,
+    string? SaticiProfilFotoUrl = null);
 
 public sealed record SayfaliResponse<T>(
     IReadOnlyList<T> Ogeler,

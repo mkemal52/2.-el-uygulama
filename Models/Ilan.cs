@@ -68,6 +68,7 @@ public sealed class Ilan
     public string? SaticiOgrenciNo { get; set; }
     public string SaticiUniversite { get; set; } = string.Empty;
     public string SaticiBolum { get; set; } = string.Empty;
+    public string? SaticiProfilFotoYolu { get; set; }
     public int KategoriId { get; set; }
     public string KategoriAdi { get; set; } = string.Empty;
     public string IlanTuru { get; set; } = IlanTurleri.Satis;

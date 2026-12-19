@@ -162,7 +162,8 @@ public static class CatalogEndpoints
                 ilan.GuncellemeTarihi,
                 gorselServisi.UrlCevir(ilan.KapakFotoYolu),
                 ilan.FavorideMi,
-                fotograflar);
+                fotograflar,
+                gorselServisi.UrlCevir(ilan.SaticiProfilFotoYolu));
 
             return Results.Ok(dto);
         });
