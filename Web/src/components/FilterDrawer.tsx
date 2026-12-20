@@ -131,15 +131,19 @@ export const FilterDrawer = memo(function FilterDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label="Filtrele"
     >
-      <aside className="relative flex h-full w-full max-w-md transform-gpu flex-col border-l border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md shadow-2xl">
+      {/* Blur arka planı panelden ayrı statik bir katman olarak tutulur;
+          böylece panel içi kaydırma ve seçimlerde blur yeniden hesaplanmaz. */}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/45 backdrop-blur-[3px] transform-gpu"
+      />
+      <aside className="relative z-10 flex h-full w-full max-w-md transform-gpu flex-col border-l border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl [contain:layout_paint_style]">
         {/* Sticky Header */}
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -164,7 +168,7 @@ export const FilterDrawer = memo(function FilterDrawer({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 pb-56 divide-y divide-[var(--border)]">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-56 divide-y divide-[var(--border)]">
           {/* 1. Kategoriler (Çoklu Seçim) */}
           <section className="pb-5 space-y-3">
             <div className="flex items-center justify-between">
