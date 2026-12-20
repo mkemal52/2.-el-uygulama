@@ -6,7 +6,9 @@ public sealed record KayitRequest(
     string Eposta,
     string Sifre,
     string Bolum,
-    string? Universite);
+    string? Universite,
+    bool SozlesmeOnaylandi = false,
+    string? SozlesmeVersiyonu = null);
 
 public sealed record EpostaCozumleResponse(
     bool GecerliEduTr,

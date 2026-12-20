@@ -39,6 +39,7 @@ if (!string.IsNullOrWhiteSpace(epostaAyarlari.SmtpHost))
 else
     builder.Services.AddSingleton<IEpostaGonderici, GelismeEpostaGonderici>();
 
+builder.Services.AddSingleton<EpostaAlanAdiDogrulayici>();
 builder.Services.AddHostedService<OtomatikSiparisOnayServisi>();
 
 builder.Services.AddScoped<KullaniciDeposu>();

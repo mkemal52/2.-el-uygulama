@@ -144,6 +144,10 @@ public static class UniversiteDizini
             ["sbu.edu.tr"] = "Sağlık Bilimleri Üniversitesi",
             ["msu.edu.tr"] = "Milli Savunma Üniversitesi",
             ["pa.edu.tr"] = "Polis Akademisi",
+            ["ardahan.edu.tr"] = "Ardahan Üniversitesi",
+            ["agu.edu.tr"] = "Abdullah Gül Üniversitesi",
+            ["estu.edu.tr"] = "Eskişehir Teknik Üniversitesi",
+            ["mugla.edu.tr"] = "Muğla Sıtkı Koçman Üniversitesi",
 
             // Vakıf Üniversiteleri
             ["bilkent.edu.tr"] = "İhsan Doğramacı Bilkent Üniversitesi",
@@ -213,12 +217,16 @@ public static class UniversiteDizini
             ["mudanya.edu.tr"] = "Mudanya Üniversitesi",
             ["demiroglu.bilim.edu.tr"] = "Demiroğlu Bilim Üniversitesi",
             ["bilim.edu.tr"] = "Demiroğlu Bilim Üniversitesi",
+            ["beykoz.edu.tr"] = "Beykoz Üniversitesi",
+            ["alanyahep.edu.tr"] = "Alanya Üniversitesi",
+            ["alanyauniversity.edu.tr"] = "Alanya Üniversitesi",
+            ["belek.edu.tr"] = "Antalya Belek Üniversitesi",
         };
 
     /// <summary>
-    /// E-posta adresindeki alan adından üniversite adını çözümler.
+    /// E-posta adresindeki alan adından resmi YÖK üniversite adını çözümler.
     /// Alt alan adlarını (ör. ogr.mehmetakif.edu.tr) kök .edu.tr alan adına indirger.
-    /// Sözlükte yer almayan geçerli bir .edu.tr alan adı için temiz bir fallback üniversite adı üretir.
+    /// Beyaz listede yer almayan rastgele/uydurma .edu.tr alan adları reddedilir (null döner).
     /// </summary>
     public static string? EpostadanUniversiteBul(string? eposta)
     {
@@ -240,13 +248,6 @@ public static class UniversiteDizini
             string kokAlan = string.Join('.', parcalar[^3], parcalar[^2], parcalar[^1]);
             if (AlanAdlari.TryGetValue(kokAlan, out string? kokEslesme))
                 return kokEslesme;
-
-            string govde = parcalar[^3];
-            if (!string.IsNullOrWhiteSpace(govde) && govde.Length >= 2)
-            {
-                string basHarfBuyuk = TurkceKultur.TextInfo.ToTitleCase(govde.Replace('-', ' '));
-                return $"{basHarfBuyuk} Üniversitesi";
-            }
         }
 
         if (parcalar.Length >= 2)
@@ -258,6 +259,12 @@ public static class UniversiteDizini
 
         return null;
     }
+
+    /// <summary>
+    /// E-posta adresinin onaylı Türkiye üniversiteleri beyaz listesinde olup olmadığını döndürür.
+    /// </summary>
+    public static bool OnayliUniversiteEpostasiMi(string? eposta) =>
+        EpostadanUniversiteBul(eposta) is not null;
 
     /// <summary>
     /// E-postanın kullanıcı adı kısmı tamamen rakamlardan oluşuyorsa (6-15 hane) öğrenci numarası olarak çıkarır.
@@ -522,6 +529,10 @@ public static class UniversiteDizini
             ["Nuh Naci Yazgan Üniversitesi"] = "Kayseri",
             ["Mudanya Üniversitesi"] = "Bursa",
             ["Demiroğlu Bilim Üniversitesi"] = "İstanbul",
+            ["Abdullah Gül Üniversitesi"] = "Kayseri",
+            ["Beykoz Üniversitesi"] = "İstanbul",
+            ["Alanya Üniversitesi"] = "Antalya",
+            ["Antalya Belek Üniversitesi"] = "Antalya",
         };
 
     /// <summary>

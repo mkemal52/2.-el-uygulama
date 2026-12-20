@@ -616,7 +616,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1 pb-16 lg:pb-0">{children}</main>
 
         <footer className="hidden lg:block border-t border-[var(--border)] bg-[var(--surface)]/70 py-4 text-center text-xs text-[var(--muted)]">
-          Öğrencidenn — Tüm Üniversiteler Öğrenci İkinci El Pazaryeri
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4">
+            <span>Öğrencidenn — Tüm Üniversiteler Öğrenci İkinci El Pazaryeri</span>
+            <Link to="/sozlesme" className="hover:text-[var(--primary)] hover:underline">
+              Kullanıcı Sözleşmesi
+            </Link>
+            <Link to="/kvkk" className="hover:text-[var(--primary)] hover:underline">
+              KVKK &amp; Gizlilik
+            </Link>
+            <Link to="/yasakli-urunler" className="hover:text-[var(--primary)] hover:underline">
+              Yasaklı Ürünler
+            </Link>
+          </div>
         </footer>
 
         {/* Mobil Alt Gezinme Çubuğu (Dolap / Letgo tarzı) */}

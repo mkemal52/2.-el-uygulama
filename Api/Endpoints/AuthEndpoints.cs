@@ -24,7 +24,7 @@ public static class AuthEndpoints
             int atIndex = temiz.IndexOf('@');
             string domain = atIndex > 0 && atIndex < temiz.Length - 1 ? temiz[(atIndex + 1)..] : string.Empty;
 
-            bool gecerliEduTr = !string.IsNullOrEmpty(domain) && (
+            bool alanKuraliUygun = !string.IsNullOrEmpty(domain) && (
                 politika.IzinVerilenEpostaAlanAdlari.Count == 0
                     ? domain.EndsWith(".edu.tr", StringComparison.Ordinal) && domain.Length > ".edu.tr".Length
                     : politika.IzinVerilenEpostaAlanAdlari.Any(alan =>
@@ -36,9 +36,12 @@ public static class AuthEndpoints
                             : string.Equals(domain, kural.TrimStart('@'), StringComparison.Ordinal);
                     }));
 
+            string? univ = alanKuraliUygun ? UniversiteDizini.EpostadanUniversiteBul(temiz) : null;
+            bool gecerliEduTr = univ is not null;
+
             return Results.Ok(new EpostaCozumleResponse(
                 GecerliEduTr: gecerliEduTr,
-                Universite: gecerliEduTr ? UniversiteDizini.EpostadanUniversiteBul(temiz) : null,
+                Universite: univ,
                 OgrenciNo: gecerliEduTr ? UniversiteDizini.EpostadanOgrenciNoCikar(temiz) : null));
         });
 
@@ -49,11 +52,38 @@ public static class AuthEndpoints
             AuthPolitikasi politika,
             EpostaAyarlari epostaAyarlari,
             IEpostaGonderici epostaGonderici,
+            EpostaAlanAdiDogrulayici alanAdiDogrulayici,
             IWebHostEnvironment env,
             WebGorselServisi gorselServisi,
             HttpContext http,
             CancellationToken iptal) =>
         {
+            if (!request.SozlesmeOnaylandi)
+            {
+                return Results.Problem(
+                    detail: "Kayıt olabilmek için Kullanıcı Sözleşmesi ve KVKK Aydınlatma Metni'ni onaylamanız gerekmektedir.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            bool okulPolitikasiAktif = politika.IzinVerilenEpostaAlanAdlari.Count > 0;
+            if (okulPolitikasiAktif)
+            {
+                if (!UniversiteDizini.OnayliUniversiteEpostasiMi(request.Eposta))
+                {
+                    return Results.Problem(
+                        detail: "Bu e-posta alan adı onaylı Türkiye üniversiteleri listesinde bulunamadı. Lütfen resmi üniversite öğrenci e-posta adresinizi giriniz (ör. ad.soyad@universite.edu.tr).",
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                bool mxVar = await alanAdiDogrulayici.PostaSunucusuVarMiAsync(request.Eposta, iptal);
+                if (!mxVar)
+                {
+                    return Results.Problem(
+                        detail: "Bu üniversite e-posta alan adının aktif bir posta sunucusu bulunamadı. Lütfen okulunuzun gerçek öğrenci e-posta uzantısını kontrol ediniz.",
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
+            }
+
             var sonuc = await kullaniciServisi.KayitOlAsync(new KullaniciKayitIstegi
             {
                 OgrenciNo = request.OgrenciNo?.Trim() ?? string.Empty,
@@ -64,6 +94,20 @@ public static class AuthEndpoints
                 Universite = request.Universite?.Trim() ?? string.Empty
             }, iptal);
 
+            string sozlesmeVersiyonu = string.IsNullOrWhiteSpace(request.SozlesmeVersiyonu)
+                ? "v1.0"
+                : request.SozlesmeVersiyonu.Trim();
+            string? clientIp = ApiHelpers.GetClientIp(http);
+
+            if (sonuc.Basarili && sonuc.Veri is not null)
+            {
+                await guvenlikDeposu.SozlesmeOnayKaydetAsync(
+                    sonuc.Veri.KullaniciId,
+                    sozlesmeVersiyonu,
+                    clientIp,
+                    iptal);
+            }
+
             await SafeAuditAsync(
                 guvenlikDeposu,
                 sonuc.Veri?.KullaniciId,
@@ -71,8 +115,8 @@ public static class AuthEndpoints
                 "Kullanici",
                 sonuc.Veri?.KullaniciId.ToString(),
                 sonuc.Basarili,
-                ApiHelpers.GetClientIp(http),
-                sonuc.Basarili ? null : sonuc.Mesaj,
+                clientIp,
+                sonuc.Basarili ? $"sozlesme={sozlesmeVersiyonu}" : sonuc.Mesaj,
                 iptal);
 
             if (!sonuc.Basarili || sonuc.Veri is null)

@@ -93,6 +93,11 @@ public sealed class KullaniciServisi
             return IslemSonucu<Kullanici>.Hata($"Şifre en az {_politika.MinimumSifreUzunlugu} karakter olmalıdır.");
 
         string? epostaUniv = okulPolitikasiAktif ? UniversiteDizini.EpostadanUniversiteBul(temizEposta) : null;
+        if (okulPolitikasiAktif && epostaUniv is null)
+        {
+            return IslemSonucu<Kullanici>.Hata(
+                "Bu e-posta alan adı onaylı Türkiye üniversiteleri listesinde bulunamadı. Lütfen resmi üniversite öğrenci e-posta adresinizi giriniz (ör. ad.soyad@universite.edu.tr).");
+        }
         string nihaiUniversite = epostaUniv ?? (istek.Universite?.Trim() ?? string.Empty);
         if (string.IsNullOrWhiteSpace(nihaiUniversite))
             return IslemSonucu<Kullanici>.Hata("Üniversite bilgisi zorunludur.");

@@ -20,6 +20,7 @@ import { OrdersPage } from './pages/OrdersPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AdminPage } from './pages/AdminPage';
+import { LegalPage } from './pages/LegalPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,6 +116,9 @@ export default function App() {
                       <Route path="/giris" element={<LoginPage />} />
                       <Route path="/kayit" element={<RegisterPage />} />
                       <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
+                      <Route path="/sozlesme" element={<LegalPage initialTab="sozlesme" />} />
+                      <Route path="/kvkk" element={<LegalPage initialTab="kvkk" />} />
+                      <Route path="/yasakli-urunler" element={<LegalPage initialTab="yasakli" />} />
                     </Routes>
                   </AppShell>
                 }

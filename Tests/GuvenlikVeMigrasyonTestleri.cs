@@ -137,14 +137,50 @@ public sealed class GuvenlikVeMigrasyonTestleri
     }
 
     [Fact]
-    public void UniversiteDizini_BilinmeyenEduTrFallbackVeEduDisiNullDonmeli()
+    public void UniversiteDizini_BilinmeyenEduTrVeEduDisiNullDonmeli()
     {
         string? bilinmeyenEdu = UniversiteDizini.EpostadanUniversiteBul("user@bilinmeyenokul.edu.tr");
         string? gmail = UniversiteDizini.EpostadanUniversiteBul("user@gmail.com");
 
-        Assert.NotNull(bilinmeyenEdu);
-        Assert.EndsWith("Üniversitesi", bilinmeyenEdu!);
+        Assert.Null(bilinmeyenEdu);
         Assert.Null(gmail);
+        Assert.False(UniversiteDizini.OnayliUniversiteEpostasiMi("user@bilinmeyenokul.edu.tr"));
+        Assert.True(UniversiteDizini.OnayliUniversiteEpostasiMi("2412503022@ogr.mehmetakif.edu.tr"));
+    }
+
+    [Theory]
+    [InlineData("Burdur Mehmet Akif Ersoy Üniversitesi (MAKÜ)", "Burdur")]
+    [InlineData("İstanbul Teknik Üniversitesi (İTÜ)", "İstanbul")]
+    [InlineData("Orta Doğu Teknik Üniversitesi (ODTÜ)", "Ankara")]
+    [InlineData("Abdullah Gül Üniversitesi", "Kayseri")]
+    public void UniversiteDizini_SehirEslestirmesiDogruOlmali(string universite, string beklenenSehir)
+    {
+        Assert.Equal(beklenenSehir, UniversiteDizini.UniversitedenSehirBul(universite));
+    }
+
+    [Fact]
+    public async Task KayitOl_BilinmeyenEduTr_Reddedilmeli()
+    {
+        var db = BaglantiOlustur();
+        var politika = new AuthPolitikasi
+        {
+            MinimumSifreUzunlugu = 8,
+            IzinVerilenEpostaAlanAdlari = [".edu.tr"]
+        };
+        var servis = new KullaniciServisi(new KullaniciDeposu(db), politika, new GuvenlikDeposu(db));
+
+        var sonuc = await servis.KayitOlAsync(new KullaniciKayitIstegi
+        {
+            OgrenciNo = "221101999",
+            AdSoyad = "Test Öğrenci",
+            Eposta = "ali@sahteokul123.edu.tr",
+            Sifre = "GucluSifre2026!",
+            Universite = "Sahte Okul",
+            Bolum = "Bilgisayar Mühendisliği"
+        });
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("onaylı Türkiye üniversiteleri", sonuc.Mesaj);
     }
 
     [Theory]

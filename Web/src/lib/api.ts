@@ -75,6 +75,8 @@ export interface KayitPayload {
   sifre: string;
   bolum: string;
   universite?: string;
+  sozlesmeOnaylandi: boolean;
+  sozlesmeVersiyonu: string;
 }
 
 export interface KayitResponse {

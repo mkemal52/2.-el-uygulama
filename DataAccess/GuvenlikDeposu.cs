@@ -241,4 +241,21 @@ public sealed class GuvenlikDeposu
         komut.Parameters.Add("@TokenHash", SqlDbType.NVarChar, 128).Value = tokenHash;
         await komut.ExecuteNonQueryAsync(iptal);
     }
+
+    public async Task SozlesmeOnayKaydetAsync(
+        int kullaniciId,
+        string sozlesmeVersiyonu,
+        string? ipAdresi,
+        CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_KullaniciSozlesmeOnayKaydet");
+
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        komut.Parameters.Add("@SozlesmeVersiyonu", SqlDbType.NVarChar, 20).Value = sozlesmeVersiyonu;
+        komut.Parameters.Add("@IpAdresi", SqlDbType.NVarChar, 64).Value =
+            string.IsNullOrWhiteSpace(ipAdresi) ? DBNull.Value : ipAdresi.Trim();
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
 }

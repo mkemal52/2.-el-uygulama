@@ -38,6 +38,8 @@ export function RegisterPage() {
   const [sifre, setSifre] = useState('');
   const [resolvedOgrNo, setResolvedOgrNo] = useState<string | null>(null);
   const [resolvedUniv, setResolvedUniv] = useState<string | null>(null);
+  const [emailCheckedInvalid, setEmailCheckedInvalid] = useState(false);
+  const [sozlesmeOnaylandi, setSozlesmeOnaylandi] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function RegisterPage() {
       setResolvedUniv(null);
       setResolvedOgrNo(null);
       setUniversite('');
+      setEmailCheckedInvalid(false);
       return;
     }
 
@@ -62,6 +65,7 @@ export function RegisterPage() {
           setResolvedUniv(res.universite);
           setUniversite(res.universite ?? '');
           setResolvedOgrNo(res.ogrenciNo);
+          setEmailCheckedInvalid(false);
           if (res.ogrenciNo) {
             setOgrenciNo(res.ogrenciNo);
           }
@@ -69,11 +73,13 @@ export function RegisterPage() {
           setResolvedUniv(null);
           setResolvedOgrNo(null);
           setUniversite('');
+          setEmailCheckedInvalid(true);
         }
       } catch {
         if (!cancelled) {
           setResolvedUniv(null);
           setResolvedOgrNo(null);
+          setEmailCheckedInvalid(false);
         }
       }
     }, 300);
@@ -100,8 +106,22 @@ export function RegisterPage() {
       return;
     }
 
+    if (emailCheckedInvalid) {
+      setError(
+        'Bu e-posta alan adı onaylı Türkiye üniversiteleri listesinde bulunamadı. Lütfen resmi öğrenci e-postanı gir.'
+      );
+      return;
+    }
+
     if (sifre.length < 8) {
       setError('Şifre en az 8 karakter olmalıdır.');
+      return;
+    }
+
+    if (!sozlesmeOnaylandi) {
+      setError(
+        'Kayıt olabilmek için Kullanıcı Sözleşmesi, Yasaklı Ürünler ve KVKK Aydınlatma Metni’ni onaylamalısın.'
+      );
       return;
     }
 
@@ -114,6 +134,8 @@ export function RegisterPage() {
         bolum: bolum.trim(),
         universite: (resolvedUniv ?? universite).trim(),
         sifre,
+        sozlesmeOnaylandi: true,
+        sozlesmeVersiyonu: 'v1.0',
       });
 
       if (res.dogrulamaGerekli) {
@@ -232,9 +254,14 @@ export function RegisterPage() {
               required
             />
             <p className="mt-1 text-[11px] text-[var(--muted)]">
-              Türkiye’deki tüm üniversitelerin <code>.edu.tr</code> uzantılı öğrenci e-postaları
-              geçerlidir. Üniversite bilgisi alan adından otomatik belirlenir.
+              Yalnızca onaylı Türkiye üniversitelerinin <code>.edu.tr</code> uzantılı resmi öğrenci
+              e-postaları kabul edilir. Üniversite bilgisi alan adından otomatik belirlenir.
             </p>
+            {emailCheckedInvalid && (
+              <p className="mt-1 text-[11px] font-semibold text-[var(--danger)]">
+                Bu alan adı onaylı Türkiye üniversiteleri listesinde bulunamadı.
+              </p>
+            )}
           </div>
 
           <div>
@@ -299,6 +326,45 @@ export function RegisterPage() {
               required
             />
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-alt)]/70 p-3 text-xs leading-relaxed cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sozlesmeOnaylandi}
+              onChange={(e) => setSozlesmeOnaylandi(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[var(--primary)] cursor-pointer"
+              required
+            />
+            <span className="text-[var(--text)]/90">
+              <Link
+                to="/sozlesme"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--primary)] hover:underline"
+              >
+                Kullanıcı Sözleşmesi
+              </Link>
+              ,{' '}
+              <Link
+                to="/yasakli-urunler"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--primary)] hover:underline"
+              >
+                Yasaklı Ürünler
+              </Link>{' '}
+              ve{' '}
+              <Link
+                to="/kvkk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--primary)] hover:underline"
+              >
+                KVKK Aydınlatma Metni (v1.0)
+              </Link>
+              ’ni okudum, kabul ediyorum.
+            </span>
+          </label>
 
           {error && (
             <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)]">

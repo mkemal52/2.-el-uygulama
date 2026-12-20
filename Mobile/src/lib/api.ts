@@ -341,6 +341,8 @@ export const authApi = {
     sifre: string;
     bolum: string;
     universite?: string;
+    sozlesmeOnaylandi: boolean;
+    sozlesmeVersiyonu: string;
   }) =>
     apiFetch<KayitResponse>(
       '/api/v1/auth/register',
