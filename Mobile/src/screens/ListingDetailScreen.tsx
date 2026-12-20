@@ -246,7 +246,7 @@ export function ListingDetailScreen({ route, navigation }: Props) {
               </Pressable>
               <Pressable
                 onPress={() => offerMutation.mutate()}
-                disabled={!Number(offerAmount) || offerMutation.isPending}
+                disabled={!Number.isFinite(Number(offerAmount)) || Number(offerAmount) <= 0 || offerMutation.isPending}
                 style={[styles.btn, styles.halfBtn, { backgroundColor: colors.primary }]}
               >
                 <Text style={styles.btnText}>Gönder</Text>

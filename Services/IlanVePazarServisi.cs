@@ -69,6 +69,9 @@ public sealed class IlanServisi
         if (string.IsNullOrWhiteSpace(istek.Baslik) || istek.Baslik.Trim().Length < 3)
             return IslemSonucu.Hata("İlan başlığı en az 3 karakter olmalıdır.");
 
+        if (string.IsNullOrWhiteSpace(istek.Aciklama) || istek.Aciklama.Trim().Length < 5)
+            return IslemSonucu.Hata("Açıklama en az 5 karakter olmalıdır.");
+
         try
         {
             if (!string.IsNullOrWhiteSpace(istek.FotoYolu))

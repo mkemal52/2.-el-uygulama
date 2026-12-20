@@ -32,6 +32,11 @@ export function OrdersScreen() {
     onSuccess: (res) => {
       Alert.alert('Güncellendi', res.mesaj);
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['listings'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
     },
     onError: (err) => Alert.alert('Hata', err instanceof ApiError ? err.message : 'Güncellenemedi.'),
   });
@@ -43,6 +48,9 @@ export function OrdersScreen() {
       setReviewOrder(null);
       setYorum('');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
     onError: (err) => Alert.alert('Hata', err instanceof ApiError ? err.message : 'Gönderilemedi.'),
   });

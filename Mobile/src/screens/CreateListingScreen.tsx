@@ -153,8 +153,9 @@ export function CreateListingScreen() {
 
   const handleSubmit = async () => {
     const selectedCat = kategoriId ?? categoriesQuery.data?.[0]?.kategoriId;
-    if (!selectedCat || baslik.trim().length < 3 || aciklama.trim().length < 5 || !Number(tutar)) {
-      Alert.alert('Eksik Bilgi', 'Kategori, başlık, açıklama ve geçerli bir tutar giriniz.');
+    const parsedTutar = Number(tutar);
+    if (!selectedCat || baslik.trim().length < 3 || aciklama.trim().length < 5 || !Number.isFinite(parsedTutar) || parsedTutar <= 0) {
+      Alert.alert('Eksik Bilgi', 'Kategori, başlık, açıklama ve 0\'dan büyük geçerli bir tutar giriniz.');
       return;
     }
     setSubmitting(true);

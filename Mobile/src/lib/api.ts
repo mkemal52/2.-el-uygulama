@@ -161,6 +161,10 @@ export interface TeklifDto {
   teslimNoktasi: string | null;
   durum: string;
   olusturmaTarihi: string;
+  sonTeklifVerenId: number | null;
+  sonTeklifVerenAdSoyad: string | null;
+  karsiTeklifSayisi: number;
+  olusturulanSiparisId: number | null;
 }
 
 export interface IlanEslesmeDto {
@@ -457,6 +461,11 @@ export const offersApi = {
     apiFetch<{ mesaj: string }>(`/api/v1/offers/${id}/respond`, {
       method: 'POST',
       body: JSON.stringify({ kabulEt }),
+    }),
+  counter: (id: number, yeniTutar: number, aciklama?: string) =>
+    apiFetch<{ mesaj: string }>(`/api/v1/offers/${id}/counter`, {
+      method: 'POST',
+      body: JSON.stringify({ yeniTutar, aciklama: aciklama || null }),
     }),
 };
 

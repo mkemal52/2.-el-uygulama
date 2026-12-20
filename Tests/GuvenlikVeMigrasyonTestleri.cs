@@ -231,4 +231,40 @@ public sealed class GuvenlikVeMigrasyonTestleri
         Assert.Null(kullaniciId);
         Assert.False(string.IsNullOrWhiteSpace(mesaj));
     }
+
+    [Fact]
+    public void UniversiteDizini_TumTurkiyeUniversiteleriniIcerir()
+    {
+        var liste = UniversiteDizini.TumUniversitelerVeSehirler();
+        var sehirler = UniversiteDizini.TumSehirler();
+
+        Assert.True(liste.Count >= 180, $"Beklenen >= 180 üniversite, bulunan: {liste.Count}");
+        Assert.Equal(81, sehirler.Count);
+    }
+
+    [Fact]
+    public async Task IlanGuncelle_KisaAciklama_Reddedilmeli()
+    {
+        var servis = new IlanServisi(new IlanDeposu(BaglantiOlustur()));
+        var sonuc = await servis.IlanGuncelleAsync(new IlanGuncelleIstegi
+        {
+            IlanId = 1,
+            IslemYapanId = 1,
+            KategoriId = 1,
+            Baslik = "Geçerli Başlık",
+            Aciklama = "abc",
+            Fiyat = 100,
+            IlanDurumu = IlanDurumlari.Aktif
+        });
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("Açıklama", sonuc.Mesaj);
+    }
+
+    [Fact]
+    public async Task TumRefreshTokenleriIptalEt_VarOlmayanKullanici_GuvenliCalismali()
+    {
+        var depo = new GuvenlikDeposu(BaglantiOlustur());
+        await depo.TumRefreshTokenleriIptalEtAsync(-999);
+    }
 }

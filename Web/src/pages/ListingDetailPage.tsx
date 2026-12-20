@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -53,6 +53,11 @@ export function ListingDetailPage() {
     queryFn: () => listingsApi.get(ilanId),
     enabled: Number.isFinite(ilanId) && ilanId > 0,
   });
+
+  useEffect(() => {
+    setSellerAvatarFailed(false);
+    setSelectedFotoUrl(null);
+  }, [ilanId, detailQuery.data?.saticiProfilFotoUrl]);
 
   const favoriteMutation = useMutation({
     mutationFn: () => favoritesApi.toggle(ilanId),
@@ -336,29 +341,68 @@ export function ListingDetailPage() {
             </div>
 
             {isOwner ? (
-              <div className="flex gap-2 pt-2">
-                <Link to={`/ilan/${ilan.ilanId}/duzenle`} className="flex-1">
-                  <Button variant="secondary" className="w-full">
-                    <Edit3 className="h-4 w-4" />
-                    Düzenle
+              <div className="space-y-2 pt-2">
+                <div className="flex gap-2">
+                  <Link to={`/ilan/${ilan.ilanId}/duzenle`} className="flex-1">
+                    <Button variant="secondary" className="w-full">
+                      <Edit3 className="h-4 w-4" />
+                      Düzenle
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="danger"
+                    onClick={() => setConfirmOpen(true)}
+                    className="flex-1"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    İlanı Kaldır
                   </Button>
-                </Link>
-                <Button
-                  variant="danger"
-                  onClick={() => setConfirmOpen(true)}
-                  className="flex-1"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  İlanı Kaldır
-                </Button>
+                </div>
+                {!isSelf && (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      navigate(`/mesajlar?kisi=${ilan.kullaniciId}&ilan=${ilan.ilanId}`);
+                    }}
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    Satıcıya Mesaj Gönder
+                  </Button>
+                )}
               </div>
             ) : (
               !isSelf &&
               ilan.ilanDurumu === 'Aktif' && (
                 <div className="space-y-2 pt-2">
-                  <div className="grid grid-cols-2 gap-2">
+                  {ilan.ilanTuru === 'SATIS' ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          if (requireLogin()) {
+                            setTeklifTutari(tutar ? String(tutar) : '');
+                            setOfferModalOpen(true);
+                          }
+                        }}
+                      >
+                        <Handshake className="h-4 w-4" />
+                        Teklif Ver
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          if (requireLogin()) setOrderModalOpen(true);
+                        }}
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        Satın Al
+                      </Button>
+                    </div>
+                  ) : (
                     <Button
                       variant="primary"
+                      className="w-full"
                       onClick={() => {
                         if (requireLogin()) {
                           setTeklifTutari(tutar ? String(tutar) : '');
@@ -367,18 +411,9 @@ export function ListingDetailPage() {
                       }}
                     >
                       <Handshake className="h-4 w-4" />
-                      Teklif Ver
+                      Teklif Ver / Ürün Öner
                     </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        if (requireLogin()) setOrderModalOpen(true);
-                      }}
-                    >
-                      <ShoppingBag className="h-4 w-4" />
-                      Satın Al
-                    </Button>
-                  </div>
+                  )}
                   <Button
                     variant="outline"
                     className="w-full"
@@ -389,7 +424,7 @@ export function ListingDetailPage() {
                     }}
                   >
                     <MessageSquare className="h-4 w-4" />
-                    Satıcıya Mesaj Gönder
+                    {ilan.ilanTuru === 'SATIS' ? 'Satıcıya Mesaj Gönder' : 'İlan Sahibine Mesaj Gönder'}
                   </Button>
                 </div>
               )

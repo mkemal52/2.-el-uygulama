@@ -537,6 +537,7 @@ public static class AuthEndpoints
 
             string yeniHash = SifreHashleyici.HashOlustur(request.YeniSifre);
             await guvenlikDeposu.SifreHashGuncelleAsync(kullaniciId.Value, yeniHash, iptal);
+            await guvenlikDeposu.TumRefreshTokenleriIptalEtAsync(kullaniciId.Value, iptal);
 
             await SafeAuditAsync(
                 guvenlikDeposu,

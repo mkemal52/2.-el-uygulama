@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -26,8 +26,10 @@ import {
   ApiError,
   formatTRY,
   formatTurkishDate,
+  universitiesApi,
   type YoneticiKullaniciDto,
 } from '../lib/api';
+import { SearchableSelect, type SearchableOption } from '../components/SearchableSelect';
 import { Badge, Button, Card, Input, Skeleton } from '../components/ui';
 
 type AdminTab = 'kullanicilar' | 'ilanlar' | 'kategoriler';
@@ -77,6 +79,30 @@ export function AdminPage() {
     queryFn: adminApi.categoryStats,
     enabled: isAdmin,
   });
+
+  const directoryQuery = useQuery({
+    queryKey: ['universities', 'directory'],
+    queryFn: universitiesApi.directory,
+    enabled: isAdmin,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const adminUnivOptions = useMemo<SearchableOption[]>(() => {
+    const dir = directoryQuery.data?.universiteler ?? [];
+    const options: SearchableOption[] = dir.map((u) => ({
+      value: u.ad,
+      label: u.ad,
+      sublabel: u.sehir,
+    }));
+    const trimmed = editUniversite.trim();
+    if (
+      trimmed &&
+      !options.some((o) => o.value.toLocaleLowerCase('tr-TR') === trimmed.toLocaleLowerCase('tr-TR'))
+    ) {
+      options.unshift({ value: trimmed, label: trimmed, badge: 'Mevcut' });
+    }
+    return options;
+  }, [directoryQuery.data?.universiteler, editUniversite]);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ['admin'] });
@@ -762,7 +788,7 @@ export function AdminPage() {
       {/* Kullanıcı Düzenleme Modalı */}
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <Card className="w-full max-w-md p-6 space-y-4">
+          <Card className="w-full max-w-md overflow-visible p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold">Kullanıcı Bilgilerini Düzenle</h3>
               <button
@@ -795,10 +821,13 @@ export function AdminPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Üniversite</label>
-                <Input
+                <SearchableSelect
+                  options={adminUnivOptions}
                   value={editUniversite}
-                  onChange={(e) => setEditUniversite(e.target.value)}
-                  required
+                  onChange={setEditUniversite}
+                  placeholder="Üniversite seçin..."
+                  searchPlaceholder="Üniversite veya şehir yaz..."
+                  emptyText="Üniversite bulunamadı."
                 />
               </div>
               <div>

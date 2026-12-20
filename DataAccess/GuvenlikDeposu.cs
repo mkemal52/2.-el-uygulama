@@ -242,6 +242,16 @@ public sealed class GuvenlikDeposu
         await komut.ExecuteNonQueryAsync(iptal);
     }
 
+    public async Task TumRefreshTokenleriIptalEtAsync(int kullaniciId, CancellationToken iptal = default)
+    {
+        await using var baglanti = await _veritabani.AcikBaglantiAlAsync(iptal);
+        await using var komut = VeritabaniBaglantisi.ProsedurKomutuOlustur(
+            baglanti, "dbo.sp_KullaniciRefreshTokenleriniIptalEt");
+
+        komut.Parameters.Add("@KullaniciId", SqlDbType.Int).Value = kullaniciId;
+        await komut.ExecuteNonQueryAsync(iptal);
+    }
+
     public async Task SozlesmeOnayKaydetAsync(
         int kullaniciId,
         string sozlesmeVersiyonu,

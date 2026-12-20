@@ -45,7 +45,9 @@ export function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
-  const [onlyMyUniv, setOnlyMyUniv] = useState(false);
+  const [selectedUniv, setSelectedUniv] = useState<string>('');
+  const [univModalOpen, setUnivModalOpen] = useState(false);
+  const [univQuery, setUnivQuery] = useState('');
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
@@ -73,6 +75,15 @@ export function HomeScreen() {
     return all.filter((c) => normalizeTr(c).includes(q));
   }, [directoryQuery.data?.sehirler, cityQuery]);
 
+  const filteredUniversities = useMemo(() => {
+    const all = directoryQuery.data?.universiteler ?? [];
+    const q = normalizeTr(univQuery);
+    if (!q) return all;
+    return all.filter(
+      (u) => normalizeTr(u.ad).includes(q) || normalizeTr(u.sehir).includes(q)
+    );
+  }, [directoryQuery.data?.universiteler, univQuery]);
+
   const toggleCity = (city: string) => {
     setSelectedCities((prev) =>
       prev.includes(city) ? prev.filter((c) => c !== city) : [...prev, city]
@@ -80,12 +91,12 @@ export function HomeScreen() {
   };
 
   const listingsQuery = useQuery({
-    queryKey: ['listings', appliedSearch, kategoriId, onlyMyUniv ? myUniv : null, selectedCities.join(',')],
+    queryKey: ['listings', appliedSearch, kategoriId, selectedUniv || null, selectedCities.join(',')],
     queryFn: () =>
       listingsApi.list({
         q: appliedSearch || undefined,
         kategoriId,
-        universite: onlyMyUniv && myUniv ? myUniv : undefined,
+        universite: selectedUniv || undefined,
         sehirler: selectedCities.length > 0 ? selectedCities : undefined,
         sayfa: 1,
         sayfaBoyutu: 24,
@@ -188,29 +199,46 @@ export function HomeScreen() {
               </View>
             )}
           </Pressable>
-          {myUniv && (
-            <Pressable
-              onPress={() => setOnlyMyUniv((v) => !v)}
-              style={[
-                styles.univBtn,
-                {
-                  backgroundColor: onlyMyUniv ? colors.primary : colors.surface,
-                  borderColor: onlyMyUniv ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="school-outline" size={15} color={onlyMyUniv ? '#fff' : colors.text} />
-            </Pressable>
-          )}
+          <Pressable
+            onPress={() => {
+              setUnivQuery('');
+              setUnivModalOpen(true);
+            }}
+            style={[
+              styles.univBtn,
+              {
+                backgroundColor: selectedUniv ? colors.primary : colors.surface,
+                borderColor: selectedUniv ? colors.primary : colors.border,
+              },
+            ]}
+            accessibilityLabel="Üniversite filtrele"
+          >
+            <Ionicons name="school-outline" size={16} color={selectedUniv ? '#fff' : colors.text} />
+          </Pressable>
         </View>
 
-        {selectedCities.length > 0 && (
+        {(selectedCities.length > 0 || Boolean(selectedUniv)) && (
           <View style={{ height: 34 }}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipsWrap}
             >
+              {selectedUniv ? (
+                <Pressable
+                  onPress={() => setSelectedUniv('')}
+                  style={[
+                    styles.selectedCityChip,
+                    { backgroundColor: colors.surface, borderColor: colors.primary, maxWidth: 220 },
+                  ]}
+                >
+                  <Ionicons name="school" size={11} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ color: colors.primary, fontSize: 11, fontWeight: '700', flexShrink: 1 }}>
+                    {selectedUniv}
+                  </Text>
+                  <Ionicons name="close" size={12} color={colors.primary} />
+                </Pressable>
+              ) : null}
               {selectedCities.map((city) => (
                 <Pressable
                   key={city}
@@ -397,6 +425,100 @@ export function HomeScreen() {
                 style={[styles.modalBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
               >
                 <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>Uygula</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={univModalOpen} animationType="slide" transparent onRequestClose={() => setUnivModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Üniversite Seç</Text>
+              <Pressable onPress={() => setUnivModalOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            <View style={{ padding: 12, gap: 8 }}>
+              <TextInput
+                value={univQuery}
+                onChangeText={setUnivQuery}
+                placeholder="Üniversite veya şehir adı yaz..."
+                placeholderTextColor={colors.muted}
+                style={[styles.modalSearch, { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              />
+              {myUniv && !univQuery && (
+                <Pressable
+                  onPress={() => {
+                    setSelectedUniv(myUniv);
+                    setUnivModalOpen(false);
+                  }}
+                  style={[
+                    styles.cityRow,
+                    {
+                      borderWidth: 1,
+                      borderRadius: 12,
+                      borderColor: selectedUniv === myUniv ? colors.primary : colors.border,
+                      backgroundColor: colors.surfaceAlt,
+                    },
+                  ]}
+                >
+                  <Ionicons name="school" size={18} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ color: colors.primary, fontSize: 13, fontWeight: '700', flex: 1 }}>
+                    Kendi Üniversitem ({myUniv})
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+            <FlatList
+              data={filteredUniversities}
+              keyExtractor={(u) => u.ad}
+              style={{ maxHeight: 340 }}
+              renderItem={({ item }) => {
+                const checked = selectedUniv === item.ad;
+                return (
+                  <Pressable
+                    onPress={() => {
+                      setSelectedUniv(item.ad);
+                      setUnivModalOpen(false);
+                    }}
+                    style={[
+                      styles.cityRow,
+                      {
+                        borderBottomColor: colors.border,
+                        backgroundColor: checked ? colors.surfaceAlt : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={checked ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={20}
+                      color={checked ? colors.primary : colors.muted}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.text, fontSize: 13, fontWeight: checked ? '700' : '500' }}>
+                        {item.ad}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 11 }}>{item.sehir}</Text>
+                    </View>
+                  </Pressable>
+                );
+              }}
+              ListEmptyComponent={
+                <Text style={{ color: colors.muted, textAlign: 'center', paddingVertical: 24, fontSize: 13 }}>
+                  Üniversite bulunamadı.
+                </Text>
+              }
+            />
+            <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
+              <Pressable
+                onPress={() => {
+                  setSelectedUniv('');
+                  setUnivModalOpen(false);
+                }}
+                style={[styles.modalBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>Tüm Üniversiteler</Text>
               </Pressable>
             </View>
           </View>

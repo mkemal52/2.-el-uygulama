@@ -22,6 +22,7 @@ import {
 } from '../lib/api';
 import { ListingCard } from '../components/ListingCard';
 import { MultiSelectSearch } from '../components/MultiSelectSearch';
+import { SearchableSelect, type SearchableOption } from '../components/SearchableSelect';
 import { Button, Card, Input, Select, Skeleton } from '../components/ui';
 
 const SAYFA_BOYUTU = 12;
@@ -61,21 +62,62 @@ export function HomePage() {
 
   const cityOptions = directoryQuery.data?.sehirler ?? [];
 
-  const universityOptions = useMemo(() => {
-    const set = new Set<string>(universitiesQuery.data ?? []);
-    if (user?.universite && user.universite !== 'Öğrencidenn Yönetimi') {
-      set.add(user.universite);
+  const universityOptions = useMemo<SearchableOption[]>(() => {
+    const activeSet = new Set(
+      (universitiesQuery.data ?? []).map((u) => u.toLocaleLowerCase('tr-TR'))
+    );
+    const citySet = new Set(selectedCities.map((c) => c.toLocaleLowerCase('tr-TR')));
+    const dirList = directoryQuery.data?.universiteler ?? [];
+
+    const map = new Map<string, { ad: string; sehir?: string }>();
+    for (const u of dirList) {
+      map.set(u.ad.toLocaleLowerCase('tr-TR'), { ad: u.ad, sehir: u.sehir });
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'tr'));
-  }, [universitiesQuery.data, user?.universite]);
+    for (const u of universitiesQuery.data ?? []) {
+      const key = u.toLocaleLowerCase('tr-TR');
+      if (!map.has(key)) map.set(key, { ad: u });
+    }
+    if (user?.universite && user.universite !== 'Öğrencidenn Yönetimi') {
+      const key = user.universite.toLocaleLowerCase('tr-TR');
+      if (!map.has(key)) map.set(key, { ad: user.universite });
+    }
+
+    const items = Array.from(map.values()).sort((a, b) => {
+      const aInCity = a.sehir ? citySet.has(a.sehir.toLocaleLowerCase('tr-TR')) : false;
+      const bInCity = b.sehir ? citySet.has(b.sehir.toLocaleLowerCase('tr-TR')) : false;
+      if (citySet.size > 0 && aInCity !== bInCity) return aInCity ? -1 : 1;
+
+      const aActive = activeSet.has(a.ad.toLocaleLowerCase('tr-TR'));
+      const bActive = activeSet.has(b.ad.toLocaleLowerCase('tr-TR'));
+      if (aActive !== bActive) return aActive ? -1 : 1;
+
+      return a.ad.localeCompare(b.ad, 'tr');
+    });
+
+    return items.map((item) => ({
+      value: item.ad,
+      label: item.ad,
+      sublabel: item.sehir,
+      badge: activeSet.has(item.ad.toLocaleLowerCase('tr-TR')) ? 'İlan var' : undefined,
+    }));
+  }, [directoryQuery.data?.universiteler, universitiesQuery.data, selectedCities, user?.universite]);
+
+  const minVal = minFiyat !== '' ? Number(minFiyat) : undefined;
+  const maxVal = maxFiyat !== '' ? Number(maxFiyat) : undefined;
+  const priceRangeInvalid =
+    minVal !== undefined &&
+    maxVal !== undefined &&
+    Number.isFinite(minVal) &&
+    Number.isFinite(maxVal) &&
+    minVal > maxVal;
 
   const filterParams: IlanFiltreParams = {
     q: appliedSearch || undefined,
     kategoriId,
     tur: tur || undefined,
     durum: durum || undefined,
-    minFiyat: minFiyat ? Number(minFiyat) : undefined,
-    maxFiyat: maxFiyat ? Number(maxFiyat) : undefined,
+    minFiyat: !priceRangeInvalid && minVal !== undefined && Number.isFinite(minVal) ? minVal : undefined,
+    maxFiyat: !priceRangeInvalid && maxVal !== undefined && Number.isFinite(maxVal) ? maxVal : undefined,
     universite: universite || undefined,
     sehirler: selectedCities.length > 0 ? selectedCities : undefined,
     siralama,
@@ -391,23 +433,18 @@ export function HomePage() {
           )}
 
           {(universityOptions.length > 0 || myUniv) && (
-            <div className="w-full sm:w-72">
-              <Select
-                aria-label="Üniversite"
+            <div className="w-full sm:w-80">
+              <SearchableSelect
+                options={universityOptions}
                 value={universite}
-                onChange={(e) => {
-                  setUniversite(e.target.value);
+                onChange={(next) => {
+                  setUniversite(next);
                   setSayfa(1);
                 }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              >
-                <option value="">Tüm Üniversiteler</option>
-                {universityOptions.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Tüm Üniversiteler"
+                searchPlaceholder="Üniversite veya şehir yaz..."
+                emptyText="Üniversite bulunamadı."
+              />
             </div>
           )}
 
@@ -469,6 +506,12 @@ export function HomePage() {
                 Şehirleri temizle
               </button>
             )}
+          </div>
+        )}
+
+        {priceRangeInvalid && (
+          <div className="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3.5 py-2 text-xs font-medium text-[var(--warning)]">
+            Minimum fiyat maksimum fiyattan büyük olamaz. Sonuçlar fiyat aralığı uygulanmadan gösteriliyor.
           </div>
         )}
 

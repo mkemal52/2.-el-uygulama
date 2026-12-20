@@ -298,8 +298,17 @@ public static class CatalogEndpoints
             if (kullaniciId is null)
                 return Results.Unauthorized();
 
-            bool favorideMi = await sosyalServisi.FavoriEkleCikarAsync(kullaniciId.Value, ilanId, iptal);
-            return Results.Ok(new FavoriToggleResponse(favorideMi));
+            try
+            {
+                bool favorideMi = await sosyalServisi.FavoriEkleCikarAsync(kullaniciId.Value, ilanId, iptal);
+                return Results.Ok(new FavoriToggleResponse(favorideMi));
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+            {
+                return Results.Problem(
+                    detail: HataGunlugu.VeritabaniMesaji(ex),
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
         });
     }
 }

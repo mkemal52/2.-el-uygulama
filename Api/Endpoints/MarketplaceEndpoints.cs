@@ -789,6 +789,7 @@ public static class MarketplaceEndpoints
             KullaniciDurumRequest req,
             ClaimsPrincipal user,
             RaporVeYonetimServisi raporServisi,
+            GuvenlikDeposu guvenlikDeposu,
             CancellationToken iptal) =>
         {
             int? adminId = user.GetKullaniciId();
@@ -807,6 +808,11 @@ public static class MarketplaceEndpoints
                 return Results.Problem(
                     detail: sonuc.Mesaj,
                     statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
+            }
+
+            if (!req.AktifMi)
+            {
+                await guvenlikDeposu.TumRefreshTokenleriIptalEtAsync(id, iptal);
             }
 
             return Results.Ok(new MesajResponse(sonuc.Mesaj));
