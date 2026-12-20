@@ -131,7 +131,7 @@ export const FilterDrawer = memo(function FilterDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50"
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -139,7 +139,7 @@ export const FilterDrawer = memo(function FilterDrawer({
       aria-modal="true"
       aria-label="Filtrele"
     >
-      <aside className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl">
+      <aside className="relative flex h-full w-full max-w-md transform-gpu flex-col border-l border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md shadow-2xl">
         {/* Sticky Header */}
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-2.5">

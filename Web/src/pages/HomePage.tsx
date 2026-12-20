@@ -205,6 +205,16 @@ export function HomePage() {
         }}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-8 shadow-sm"
       >
+        {/* Yumuşak dekoratif ışık halkaları */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 transform-gpu rounded-full bg-white/25 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 transform-gpu rounded-full bg-white/20 blur-2xl"
+        />
+
         <div className="relative z-10 flex flex-row items-center justify-between gap-3">
           <div className="max-w-2xl space-y-1 sm:space-y-2 min-w-0">
             <span
@@ -213,7 +223,7 @@ export function HomePage() {
                 color: 'var(--hero-badge-text)',
                 borderColor: 'var(--hero-badge-border)',
               }}
-              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-medium"
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-medium backdrop-blur-sm"
             >
               <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400" />
               Tüm Üniversiteler

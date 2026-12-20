@@ -9,7 +9,7 @@ html[data-theme="koyu"] {
   --surface-alt: #181b23;
   --surface-elevated: #1b1f29;
   --info-strip: #151822;
-  --header-bg: rgba(18, 20, 26, 0.96);
+  --header-bg: rgba(18, 20, 26, 0.85);
   --header-border: #232734;
   --header-text: #f3f4f6;
   --header-muted: #9ca3af;
@@ -69,7 +69,7 @@ html[data-theme="acik"] {
   --surface-alt: #f1f3f9;
   --surface-elevated: #ffffff;
   --info-strip: #ede9fe;
-  --header-bg: rgba(255, 255, 255, 0.96);
+  --header-bg: rgba(255, 255, 255, 0.85);
   --header-border: #e7e9f2;
   --header-text: #111827;
   --header-muted: #6b7280;
@@ -129,7 +129,7 @@ html[data-theme="pembe-yesil"] {
   --surface-alt: rgba(240, 253, 244, 0.9);
   --surface-elevated: #ffffff;
   --info-strip: #d4f7e5;
-  --header-bg: linear-gradient(90deg, rgba(118, 224, 158, 0.95) 0%, rgba(190, 240, 207, 0.94) 32%, rgba(250, 242, 247, 0.94) 62%, rgba(255, 190, 221, 0.95) 86%, rgba(255, 158, 204, 0.96) 100%);
+  --header-bg: linear-gradient(90deg, rgba(118, 224, 158, 0.86) 0%, rgba(190, 240, 207, 0.80) 32%, rgba(250, 242, 247, 0.76) 62%, rgba(255, 190, 221, 0.86) 86%, rgba(255, 158, 204, 0.90) 100%);
   --header-border: rgba(255, 255, 255, 0.55);
   --header-text: #0f172a;
   --header-muted: #1f2937;

@@ -53,10 +53,10 @@ export const ListingCard = memo(function ListingCard({ ilan }: { ilan: IlanOzetD
           {/* Üst-sol: Tür rozeti (Satış / İhtiyaç) */}
           <div className="absolute left-1.5 top-1.5 sm:left-2.5 sm:top-2.5">
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] sm:px-2.5 sm:text-xs font-semibold shadow-sm ${
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] sm:px-2.5 sm:text-xs font-semibold backdrop-blur-sm shadow-sm ${
                 ilan.ilanTuru === 'SATIS'
-                  ? 'bg-white/95 text-[var(--primary)] border-white/80'
-                  : 'bg-amber-900/90 text-amber-100 border-amber-200/25'
+                  ? 'bg-white/90 text-[var(--primary)] border-white/80'
+                  : 'bg-amber-900/85 text-amber-100 border-amber-200/25'
               }`}
             >
               {ilan.ilanTuru === 'SATIS' ? 'Satış' : 'İhtiyaç'}
@@ -65,7 +65,7 @@ export const ListingCard = memo(function ListingCard({ ilan }: { ilan: IlanOzetD
 
           {/* Alt-sol: Ürün durumu rozeti */}
           {ilan.urunDurumu && (
-            <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center rounded-md border border-white/15 bg-slate-900/80 px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px] font-medium text-white">
+            <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center rounded-md border border-white/15 bg-slate-900/70 px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px] font-medium text-white backdrop-blur-sm">
               {urunDurumuLabel(ilan.urunDurumu)}
             </span>
           )}
@@ -75,7 +75,7 @@ export const ListingCard = memo(function ListingCard({ ilan }: { ilan: IlanOzetD
             type="button"
             onClick={handleFavoriteClick}
             aria-label={ilan.favorideMi ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-            className="absolute right-1.5 top-1.5 sm:right-2.5 sm:top-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/25 bg-slate-900/65 text-white transition-transform hover:scale-110 hover:bg-slate-900/85 cursor-pointer"
+            className="absolute right-1.5 top-1.5 sm:right-2.5 sm:top-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/25 bg-slate-900/55 text-white backdrop-blur-sm transition-transform hover:scale-110 hover:bg-slate-900/80 cursor-pointer"
           >
             <Heart
               className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${

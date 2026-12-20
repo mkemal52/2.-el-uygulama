@@ -385,7 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             borderColor: 'var(--header-border)',
             color: 'var(--header-text)',
           }}
-          className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6"
+          className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-md sm:px-6"
         >
           <div className="flex items-center gap-3 min-w-0">
             <button
