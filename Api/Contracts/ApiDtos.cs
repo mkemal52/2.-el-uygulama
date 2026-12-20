@@ -60,7 +60,8 @@ public sealed record IlanOlusturRequest(
     decimal? Fiyat,
     decimal? MaksimumButce,
     string? UrunDurumu,
-    string? FotoUrl);
+    string? FotoUrl,
+    string? Sehir = null);
 
 public sealed record IlanGuncelleRequest(
     int KategoriId,
@@ -71,7 +72,8 @@ public sealed record IlanGuncelleRequest(
     string? UrunDurumu,
     string IlanDurumu,
     string? FotoUrl,
-    bool FotografiKaldir = false);
+    bool FotografiKaldir = false,
+    string? Sehir = null);
 
 public sealed record KullaniciMeDto(
     int KullaniciId,
@@ -114,7 +116,8 @@ public sealed record IlanOzetDto(
     DateTime OlusturmaTarihi,
     DateTime? GuncellemeTarihi,
     string? KapakFotoUrl,
-    bool FavorideMi);
+    bool FavorideMi,
+    string? Sehir = null);
 
 public sealed record IlanDetayDto(
     int IlanId,
@@ -137,7 +140,8 @@ public sealed record IlanDetayDto(
     string? KapakFotoUrl,
     bool FavorideMi,
     IReadOnlyList<IlanFotoDto> Fotograflar,
-    string? SaticiProfilFotoUrl = null);
+    string? SaticiProfilFotoUrl = null,
+    string? Sehir = null);
 
 public sealed record SayfaliResponse<T>(
     IReadOnlyList<T> Ogeler,

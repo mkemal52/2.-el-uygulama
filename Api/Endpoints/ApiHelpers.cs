@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MakuPazar.Api.Contracts;
 using MakuPazar.Api.Services;
 using MakuPazar.Core.Models;
+using MakuPazar.Core.Services;
 
 namespace MakuPazar.Api.Endpoints;
 
@@ -49,7 +50,10 @@ internal static class ApiHelpers
         i.OlusturmaTarihi,
         i.GuncellemeTarihi,
         gorsel.UrlCevir(i.KapakFotoYolu),
-        i.FavorideMi);
+        i.FavorideMi,
+        !string.IsNullOrWhiteSpace(i.Sehir)
+            ? i.Sehir
+            : UniversiteDizini.UniversitedenSehirBul(i.SaticiUniversite));
 
     public static int HatadanStatusKodu(string mesaj)
     {

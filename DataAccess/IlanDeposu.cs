@@ -36,6 +36,8 @@ public sealed class IlanDeposu
             VeritabaniBaglantisi.DecimalParametreEkle(komut, "@MaksimumButce", istek.MaksimumButce);
             komut.Parameters.Add("@UrunDurumu", SqlDbType.NVarChar, 20).Value = (object?)istek.UrunDurumu ?? DBNull.Value;
             komut.Parameters.Add("@FotoYolu", SqlDbType.NVarChar, 500).Value = (object?)istek.FotoYolu ?? DBNull.Value;
+            komut.Parameters.Add("@Sehir", SqlDbType.NVarChar, 60).Value =
+                string.IsNullOrWhiteSpace(istek.Sehir) ? DBNull.Value : istek.Sehir.Trim();
 
             // SQL tarafında üretilen yeni IlanId değerini geri almak için Output (çıktı) parametresi
             var cikti = new SqlParameter("@YeniIlanId", SqlDbType.Int) { Direction = ParameterDirection.Output };
@@ -66,6 +68,8 @@ public sealed class IlanDeposu
             komut.Parameters.Add("@FotoYolu", SqlDbType.NVarChar, 500).Value = (object?)istek.FotoYolu ?? DBNull.Value;
             komut.Parameters.Add("@FotografiKaldir", SqlDbType.Bit).Value = istek.FotografiKaldir;
             komut.Parameters.Add("@YoneticiMi", SqlDbType.Bit).Value = istek.YoneticiMi;
+            komut.Parameters.Add("@Sehir", SqlDbType.NVarChar, 60).Value =
+                string.IsNullOrWhiteSpace(istek.Sehir) ? DBNull.Value : istek.Sehir.Trim();
 
             await komut.ExecuteNonQueryAsync(iptal);
             return true;
@@ -143,6 +147,14 @@ public sealed class IlanDeposu
         komut.Parameters.Add("@SayfaBoyutu", SqlDbType.Int).Value = temizBoyut;
         komut.Parameters.Add("@Universite", SqlDbType.NVarChar, 150).Value =
             string.IsNullOrWhiteSpace(filtre.Universite) ? DBNull.Value : filtre.Universite.Trim();
+        string? sehirlerCsv = filtre.Sehirler is { Count: > 0 }
+            ? string.Join(',', filtre.Sehirler
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            : null;
+        komut.Parameters.Add("@Sehirler", SqlDbType.NVarChar, 1000).Value =
+            string.IsNullOrWhiteSpace(sehirlerCsv) ? DBNull.Value : sehirlerCsv;
 
         await using var r = await komut.ExecuteReaderAsync(iptal);
         while (await r.ReadAsync(iptal))
@@ -257,6 +269,7 @@ public sealed class IlanDeposu
     {
         int univOrdinal = KolonSirasi(r, "SaticiUniversite");
         int saticiFotoOrdinal = KolonSirasi(r, "SaticiProfilFotoYolu");
+        int sehirOrdinal = KolonSirasi(r, "Sehir");
         return new Ilan
         {
             // GetOrdinal("..."): Sütunun tablodaki sıra numarasını adına göre bulur
@@ -277,6 +290,7 @@ public sealed class IlanDeposu
             MaksimumButce = r.IsDBNull(r.GetOrdinal("MaksimumButce")) ? null : r.GetDecimal(r.GetOrdinal("MaksimumButce")),
             UrunDurumu = r.IsDBNull(r.GetOrdinal("UrunDurumu")) ? null : r.GetString(r.GetOrdinal("UrunDurumu")),
             IlanDurumu = r.GetString(r.GetOrdinal("IlanDurumu")),
+            Sehir = sehirOrdinal >= 0 && !r.IsDBNull(sehirOrdinal) ? r.GetString(sehirOrdinal) : null,
             GoruntulenmeSayisi = r.GetInt32(r.GetOrdinal("GoruntulenmeSayisi")),
             OlusturmaTarihi = r.GetDateTime(r.GetOrdinal("OlusturmaTarihi")),
             GuncellemeTarihi = r.IsDBNull(r.GetOrdinal("GuncellemeTarihi")) ? null : r.GetDateTime(r.GetOrdinal("GuncellemeTarihi")),

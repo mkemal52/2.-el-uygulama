@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using MakuPazar.Api.Contracts;
 using MakuPazar.Api.Services;
+using MakuPazar.Core.DataAccess;
 using MakuPazar.Core.Models;
 using MakuPazar.Core.Services;
 
@@ -71,6 +72,7 @@ public static class CatalogEndpoints
             decimal? minFiyat,
             decimal? maxFiyat,
             string? universite,
+            string? sehirler,
             string? siralama,
             int? sayfa,
             int? sayfaBoyutu,
@@ -79,6 +81,12 @@ public static class CatalogEndpoints
             WebGorselServisi gorselServisi,
             CancellationToken iptal) =>
         {
+            IReadOnlyList<string>? seciliSehirler = string.IsNullOrWhiteSpace(sehirler)
+                ? null
+                : sehirler.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
             var filtre = new IlanFiltreIstegi
             {
                 AramaMetni = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
@@ -88,6 +96,7 @@ public static class CatalogEndpoints
                 MinFiyat = minFiyat,
                 MaxFiyat = maxFiyat,
                 Universite = string.IsNullOrWhiteSpace(universite) ? null : universite.Trim(),
+                Sehirler = seciliSehirler,
                 Siralama = string.IsNullOrWhiteSpace(siralama) ? IlanSiralamalari.EnYeni : siralama.Trim(),
                 AktifKullaniciId = user.GetKullaniciId()
             };
@@ -163,7 +172,10 @@ public static class CatalogEndpoints
                 gorselServisi.UrlCevir(ilan.KapakFotoYolu),
                 ilan.FavorideMi,
                 fotograflar,
-                gorselServisi.UrlCevir(ilan.SaticiProfilFotoYolu));
+                gorselServisi.UrlCevir(ilan.SaticiProfilFotoYolu),
+                !string.IsNullOrWhiteSpace(ilan.Sehir)
+                    ? ilan.Sehir
+                    : UniversiteDizini.UniversitedenSehirBul(ilan.SaticiUniversite));
 
             return Results.Ok(dto);
         });
@@ -172,11 +184,19 @@ public static class CatalogEndpoints
             IlanOlusturRequest request,
             ClaimsPrincipal user,
             IlanServisi ilanServisi,
+            KullaniciDeposu kullaniciDeposu,
             CancellationToken iptal) =>
         {
             int? kullaniciId = user.GetKullaniciId();
             if (kullaniciId is null)
                 return Results.Unauthorized();
+
+            string? nihaiSehir = string.IsNullOrWhiteSpace(request.Sehir) ? null : request.Sehir.Trim();
+            if (nihaiSehir is null)
+            {
+                var kullanici = await kullaniciDeposu.ProfilGetirAsync(kullaniciId.Value, iptal);
+                nihaiSehir = UniversiteDizini.UniversitedenSehirBul(kullanici?.Universite);
+            }
 
             var sonuc = await ilanServisi.IlanOlusturAsync(new IlanOlusturIstegi
             {
@@ -188,7 +208,8 @@ public static class CatalogEndpoints
                 Fiyat = request.Fiyat,
                 MaksimumButce = request.MaksimumButce,
                 UrunDurumu = request.UrunDurumu,
-                FotoYolu = request.FotoUrl
+                FotoYolu = request.FotoUrl,
+                Sehir = nihaiSehir
             }, iptal);
 
             if (!sonuc.Basarili)
@@ -223,7 +244,8 @@ public static class CatalogEndpoints
                 IlanDurumu = request.IlanDurumu,
                 FotoYolu = request.FotoUrl,
                 FotografiKaldir = request.FotografiKaldir,
-                YoneticiMi = string.Equals(user.GetRol(), KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase)
+                YoneticiMi = string.Equals(user.GetRol(), KullaniciRolleri.Yonetici, StringComparison.OrdinalIgnoreCase),
+                Sehir = string.IsNullOrWhiteSpace(request.Sehir) ? null : request.Sehir.Trim()
             }, iptal);
 
             if (!sonuc.Basarili)

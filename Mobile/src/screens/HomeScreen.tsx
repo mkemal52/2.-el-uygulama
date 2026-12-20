@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,9 +20,21 @@ import { AppMenuModal } from '../components/AppMenuModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { ListingCard } from '../components/ListingCard';
 import { useAuth } from '../context/AuthContext';
-import { categoriesApi, favoritesApi, listingsApi, notificationsApi } from '../lib/api';
+import { categoriesApi, favoritesApi, listingsApi, notificationsApi, universitiesApi } from '../lib/api';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
+
+function normalizeTr(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .trim();
+}
 
 export function HomeScreen() {
   const { colors } = useTheme();
@@ -33,6 +46,9 @@ export function HomeScreen() {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
   const [onlyMyUniv, setOnlyMyUniv] = useState(false);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
   const myUniv =
@@ -44,13 +60,33 @@ export function HomeScreen() {
     staleTime: 10 * 60 * 1000,
   });
 
+  const directoryQuery = useQuery({
+    queryKey: ['universities', 'directory'],
+    queryFn: universitiesApi.directory,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const filteredCities = useMemo(() => {
+    const all = directoryQuery.data?.sehirler ?? [];
+    const q = normalizeTr(cityQuery);
+    if (!q) return all;
+    return all.filter((c) => normalizeTr(c).includes(q));
+  }, [directoryQuery.data?.sehirler, cityQuery]);
+
+  const toggleCity = (city: string) => {
+    setSelectedCities((prev) =>
+      prev.includes(city) ? prev.filter((c) => c !== city) : [...prev, city]
+    );
+  };
+
   const listingsQuery = useQuery({
-    queryKey: ['listings', appliedSearch, kategoriId, onlyMyUniv ? myUniv : null],
+    queryKey: ['listings', appliedSearch, kategoriId, onlyMyUniv ? myUniv : null, selectedCities.join(',')],
     queryFn: () =>
       listingsApi.list({
         q: appliedSearch || undefined,
         kategoriId,
         universite: onlyMyUniv && myUniv ? myUniv : undefined,
+        sehirler: selectedCities.length > 0 ? selectedCities : undefined,
         sayfa: 1,
         sayfaBoyutu: 24,
       }),
@@ -127,6 +163,31 @@ export function HomeScreen() {
               </Pressable>
             )}
           </View>
+          <Pressable
+            onPress={() => {
+              setCityQuery('');
+              setCityModalOpen(true);
+            }}
+            style={[
+              styles.univBtn,
+              {
+                backgroundColor: selectedCities.length > 0 ? colors.primary : colors.surface,
+                borderColor: selectedCities.length > 0 ? colors.primary : colors.border,
+              },
+            ]}
+            accessibilityLabel="Şehir filtrele"
+          >
+            <Ionicons
+              name="location-outline"
+              size={17}
+              color={selectedCities.length > 0 ? '#fff' : colors.text}
+            />
+            {selectedCities.length > 0 && (
+              <View style={styles.cityCountBadge}>
+                <Text style={styles.cityCountText}>{selectedCities.length}</Text>
+              </View>
+            )}
+          </Pressable>
           {myUniv && (
             <Pressable
               onPress={() => setOnlyMyUniv((v) => !v)}
@@ -142,6 +203,33 @@ export function HomeScreen() {
             </Pressable>
           )}
         </View>
+
+        {selectedCities.length > 0 && (
+          <View style={{ height: 34 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsWrap}
+            >
+              {selectedCities.map((city) => (
+                <Pressable
+                  key={city}
+                  onPress={() => toggleCity(city)}
+                  style={[
+                    styles.selectedCityChip,
+                    { backgroundColor: colors.surface, borderColor: colors.primary },
+                  ]}
+                >
+                  <Ionicons name="location" size={11} color={colors.primary} />
+                  <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>
+                    {city}
+                  </Text>
+                  <Ionicons name="close" size={12} color={colors.primary} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Kategori Çipleri */}
         <View style={{ height: 42 }}>
@@ -247,6 +335,73 @@ export function HomeScreen() {
         onClose={() => setMenuOpen(false)}
         unreadCount={unreadCount}
       />
+
+      <Modal visible={cityModalOpen} animationType="slide" transparent onRequestClose={() => setCityModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                Şehir Seç {selectedCities.length > 0 ? `(${selectedCities.length})` : ''}
+              </Text>
+              <Pressable onPress={() => setCityModalOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            <View style={{ padding: 12 }}>
+              <TextInput
+                value={cityQuery}
+                onChangeText={setCityQuery}
+                placeholder="Şehir adı yaz..."
+                placeholderTextColor={colors.muted}
+                style={[styles.modalSearch, { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              />
+            </View>
+            <FlatList
+              data={filteredCities}
+              keyExtractor={(c) => c}
+              style={{ maxHeight: 360 }}
+              renderItem={({ item }) => {
+                const checked = selectedCities.includes(item);
+                return (
+                  <Pressable
+                    onPress={() => toggleCity(item)}
+                    style={[
+                      styles.cityRow,
+                      {
+                        borderBottomColor: colors.border,
+                        backgroundColor: checked ? colors.surfaceAlt : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={checked ? 'checkbox' : 'square-outline'}
+                      size={20}
+                      color={checked ? colors.primary : colors.muted}
+                    />
+                    <Text style={{ color: colors.text, fontSize: 14, fontWeight: checked ? '700' : '500', flex: 1 }}>
+                      {item}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+            />
+            <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
+              <Pressable
+                onPress={() => setSelectedCities([])}
+                style={[styles.modalBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>Temizle</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setCityModalOpen(false)}
+                style={[styles.modalBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              >
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>Uygula</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -288,10 +443,21 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6 },
   searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, height: 40 },
   searchInput: { flex: 1, fontSize: 13 },
-  univBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  univBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  cityCountBadge: { position: 'absolute', right: -2, top: -2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#ef4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  cityCountText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  selectedCityChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
   chipsWrap: { paddingHorizontal: 10, gap: 6, alignItems: 'center' },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
   listContent: { padding: 6, paddingBottom: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyWrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  modalCard: { maxHeight: '78%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
+  modalTitle: { fontSize: 16, fontWeight: '800' },
+  modalSearch: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13 },
+  cityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: 1 },
+  modalBtn: { flex: 1, borderWidth: 1, borderRadius: 99, paddingVertical: 11, alignItems: 'center' },
 });

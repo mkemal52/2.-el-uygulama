@@ -53,6 +53,7 @@ export interface IlanOzetDto {
   guncellemeTarihi: string | null;
   kapakFotoUrl: string | null;
   favorideMi: boolean;
+  sehir?: string | null;
 }
 
 export interface IlanDetayDto extends IlanOzetDto {
@@ -105,6 +106,7 @@ export interface IlanFiltreParams {
   minFiyat?: number;
   maxFiyat?: number;
   universite?: string;
+  sehirler?: string[];
   siralama?: string;
   sayfa?: number;
   sayfaBoyutu?: number;
@@ -119,6 +121,7 @@ export interface IlanOlusturPayload {
   maksimumButce: number | null;
   urunDurumu: string | null;
   fotoUrl: string | null;
+  sehir?: string | null;
 }
 
 export interface IlanGuncellePayload {
@@ -131,6 +134,7 @@ export interface IlanGuncellePayload {
   ilanDurumu: string;
   fotoUrl: string | null;
   fotografiKaldir?: boolean;
+  sehir?: string | null;
 }
 
 export interface ProfilGuncellePayload {
@@ -457,6 +461,7 @@ export const listingsApi = {
     if (params.minFiyat !== undefined) sp.set('minFiyat', String(params.minFiyat));
     if (params.maxFiyat !== undefined) sp.set('maxFiyat', String(params.maxFiyat));
     if (params.universite) sp.set('universite', params.universite);
+    if (params.sehirler && params.sehirler.length > 0) sp.set('sehirler', params.sehirler.join(','));
     if (params.siralama) sp.set('siralama', params.siralama);
     if (params.sayfa) sp.set('sayfa', String(params.sayfa));
     if (params.sayfaBoyutu) sp.set('sayfaBoyutu', String(params.sayfaBoyutu));

@@ -151,6 +151,11 @@ export function ListingDetailScreen({ route, navigation }: Props) {
                 {urunDurumuLabel(ilan.urunDurumu)}
               </Text>
             )}
+            {!!ilan.sehir && (
+              <Text style={[styles.pill, { backgroundColor: colors.surfaceAlt, color: colors.text }]}>
+                📍 {ilan.sehir}
+              </Text>
+            )}
           </View>
 
           <Text style={[styles.price, { color: colors.primary }]}>{formatTRY(tutar)}</Text>

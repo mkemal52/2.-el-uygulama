@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Trash2, Upload, X } from 'lucide-react';
@@ -8,8 +8,10 @@ import {
   categoriesApi,
   listingsApi,
   mediaApi,
+  universitiesApi,
 } from '../lib/api';
 import { prepareImageForUpload } from '../lib/imageUpload';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { Button, Card, Input, Select, Textarea } from '../components/ui';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -29,6 +31,7 @@ export function ListingFormPage() {
   const [tutar, setTutar] = useState('');
   const [urunDurumu, setUrunDurumu] = useState('Iyi');
   const [ilanDurumu, setIlanDurumu] = useState('Aktif');
+  const [sehir, setSehir] = useState('');
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoKaldirildi, setFotoKaldirildi] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -44,6 +47,17 @@ export function ListingFormPage() {
     queryFn: categoriesApi.list,
   });
 
+  const directoryQuery = useQuery({
+    queryKey: ['universities', 'directory'],
+    queryFn: universitiesApi.directory,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const cityOptions = useMemo(
+    () => (directoryQuery.data?.sehirler ?? []).map((c) => ({ value: c, label: c })),
+    [directoryQuery.data?.sehirler]
+  );
+
   const existingQuery = useQuery({
     queryKey: ['listing', ilanId],
     queryFn: () => listingsApi.get(ilanId),
@@ -55,6 +69,15 @@ export function ListingFormPage() {
       setKategoriId(String(categoriesQuery.data[0].kategoriId));
     }
   }, [isEdit, categoriesQuery.data, kategoriId]);
+
+  useEffect(() => {
+    if (!isEdit && !sehir && user?.universite && directoryQuery.data?.universiteler) {
+      const matched = directoryQuery.data.universiteler.find(
+        (u) => u.ad.toLocaleLowerCase('tr-TR') === user.universite.toLocaleLowerCase('tr-TR')
+      );
+      if (matched?.sehir) setSehir(matched.sehir);
+    }
+  }, [isEdit, sehir, user?.universite, directoryQuery.data?.universiteler]);
 
   useEffect(() => {
     if (!isEdit) {
@@ -71,6 +94,7 @@ export function ListingFormPage() {
       setTutar(String(d.ilanTuru === 'SATIS' ? (d.fiyat ?? '') : (d.maksimumButce ?? '')));
       setUrunDurumu(d.urunDurumu ?? 'Iyi');
       setIlanDurumu(d.ilanDurumu);
+      setSehir(d.sehir ?? '');
       setFotoUrl(d.kapakFotoUrl ?? d.fotograflar[0]?.url ?? null);
       setFotoKaldirildi(false);
     }
@@ -151,6 +175,7 @@ export function ListingFormPage() {
           ilanDurumu,
           fotoUrl,
           fotografiKaldir: fotoKaldirildi && !fotoUrl,
+          sehir: sehir || null,
         });
         await queryClient.invalidateQueries({ queryKey: ['listings'] });
         await queryClient.invalidateQueries({ queryKey: ['listing', ilanId] });
@@ -165,6 +190,7 @@ export function ListingFormPage() {
           maksimumButce: ilanTuru === 'IHTIYAC' ? parsedTutar : null,
           urunDurumu: ilanTuru === 'SATIS' ? urunDurumu : null,
           fotoUrl,
+          sehir: sehir || null,
         });
         await queryClient.invalidateQueries({ queryKey: ['listings'] });
         navigate(`/ilan/${res.ilanId}`);
@@ -237,6 +263,18 @@ export function ListingFormPage() {
                 </option>
               ))}
             </Select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium">Şehir</label>
+            <SearchableSelect
+              options={cityOptions}
+              value={sehir}
+              onChange={setSehir}
+              placeholder="Şehir seç (ör. Burdur, İstanbul, Ankara)..."
+              searchPlaceholder="Şehir adı yaz..."
+              emptyText="Şehir bulunamadı."
+            />
           </div>
 
           <div>

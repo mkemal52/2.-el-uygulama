@@ -107,6 +107,7 @@ export interface IlanOzetDto {
   guncellemeTarihi: string | null;
   kapakFotoUrl: string | null;
   favorideMi: boolean;
+  sehir?: string | null;
 }
 
 export interface IlanDetayDto extends IlanOzetDto {
@@ -373,8 +374,14 @@ export const categoriesApi = {
   list: () => apiFetch<KategoriDto[]>('/api/v1/categories'),
 };
 
+export interface UniversiteDiziniDto {
+  sehirler: string[];
+  universiteler: { ad: string; sehir: string }[];
+}
+
 export const universitiesApi = {
   list: () => apiFetch<string[]>('/api/v1/universities'),
+  directory: () => apiFetch<UniversiteDiziniDto>('/api/v1/universities/directory'),
 };
 
 export const listingsApi = {
@@ -383,6 +390,7 @@ export const listingsApi = {
     kategoriId?: number;
     tur?: string;
     universite?: string;
+    sehirler?: string[];
     sayfa?: number;
     sayfaBoyutu?: number;
   }) => {
@@ -391,6 +399,7 @@ export const listingsApi = {
     if (params.kategoriId) sp.set('kategoriId', String(params.kategoriId));
     if (params.tur) sp.set('tur', params.tur);
     if (params.universite) sp.set('universite', params.universite);
+    if (params.sehirler && params.sehirler.length > 0) sp.set('sehirler', params.sehirler.join(','));
     if (params.sayfa) sp.set('sayfa', String(params.sayfa));
     if (params.sayfaBoyutu) sp.set('sayfaBoyutu', String(params.sayfaBoyutu));
     const qs = sp.toString();
@@ -406,6 +415,7 @@ export const listingsApi = {
     maksimumButce: number | null;
     urunDurumu: string | null;
     fotoUrl: string | null;
+    sehir?: string | null;
   }) =>
     apiFetch<{ ilanId: number; mesaj: string }>('/api/v1/listings', {
       method: 'POST',

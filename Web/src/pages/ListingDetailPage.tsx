@@ -9,6 +9,7 @@ import {
   Handshake,
   Heart,
   ImageOff,
+  MapPin,
   MessageSquare,
   ShoppingBag,
   Tag,
@@ -298,6 +299,15 @@ export function ListingDetailPage() {
                 </span>
                 <span className="font-medium text-[var(--text)]">{ilan.kategoriAdi}</span>
               </div>
+              {ilan.sehir && (
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5" />
+                    Şehir
+                  </span>
+                  <span className="font-medium text-[var(--text)]">{ilan.sehir}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5" />

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, ImageOff } from 'lucide-react';
+import { Heart, ImageOff, MapPin } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { formatTRY, favoritesApi, urunDurumuLabel, type IlanOzetDto } from '../lib/api';
@@ -117,12 +117,25 @@ export function ListingCard({ ilan }: { ilan: IlanOzetDto }) {
             </div>
             <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-[var(--muted)] sm:hidden">
               <span className="truncate">{ilan.saticiBolum || ilan.saticiAdSoyad}</span>
+              {ilan.sehir && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-[var(--text)]/75">
+                  <MapPin className="h-2.5 w-2.5 text-[var(--primary)]" />
+                  {ilan.sehir}
+                </span>
+              )}
             </div>
             <div className="mt-1 hidden sm:flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
               <span className="truncate font-medium text-[var(--text)]/75">
                 {ilan.saticiAdSoyad}
               </span>
-              <span className="truncate max-w-[115px]">{ilan.saticiBolum}</span>
+              {ilan.sehir ? (
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-[var(--text)]/75">
+                  <MapPin className="h-3 w-3 text-[var(--primary)]" />
+                  {ilan.sehir}
+                </span>
+              ) : (
+                <span className="truncate max-w-[115px]">{ilan.saticiBolum}</span>
+              )}
             </div>
           </div>
         </div>

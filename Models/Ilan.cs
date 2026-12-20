@@ -79,6 +79,7 @@ public sealed class Ilan
     public decimal? MaksimumButce { get; set; }
     public string? UrunDurumu { get; set; }
     public string IlanDurumu { get; set; } = IlanDurumlari.Aktif;
+    public string? Sehir { get; set; }
     public int GoruntulenmeSayisi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }
@@ -119,6 +120,7 @@ public sealed class IlanFiltreIstegi
     public decimal? MinFiyat { get; set; }
     public decimal? MaxFiyat { get; set; }
     public string? Universite { get; set; }
+    public IReadOnlyList<string>? Sehirler { get; set; }
     public string Siralama { get; set; } = IlanSiralamalari.Rastgele;
     public int? AktifKullaniciId { get; set; }
 }
@@ -138,6 +140,7 @@ public sealed class IlanOlusturIstegi
     public decimal? MaksimumButce { get; set; }
     public string? UrunDurumu { get; set; }
     public string? FotoYolu { get; set; }
+    public string? Sehir { get; set; }
 }
 
 /// <summary>
@@ -158,4 +161,5 @@ public sealed class IlanGuncelleIstegi
     public string? FotoYolu { get; set; }
     public bool FotografiKaldir { get; set; }
     public bool YoneticiMi { get; set; }
+    public string? Sehir { get; set; }
 }

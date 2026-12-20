@@ -87,7 +87,7 @@ export function ListingCard({ ilan, onPress, onToggleFavorite }: Props) {
             {ilan.kategoriAdi}
           </Text>
           <Text style={[styles.subMeta, { color: colors.muted }]} numberOfLines={1}>
-            {ilan.saticiBolum || ilan.saticiAdSoyad}
+            {ilan.sehir ? `📍 ${ilan.sehir}` : (ilan.saticiBolum || ilan.saticiAdSoyad)}
           </Text>
         </View>
       </View>

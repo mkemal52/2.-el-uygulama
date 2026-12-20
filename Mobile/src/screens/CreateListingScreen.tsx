@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,9 +20,21 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { AppMenuModal } from '../components/AppMenuModal';
 import { useAuth } from '../context/AuthContext';
-import { ApiError, categoriesApi, listingsApi, mediaApi, notificationsApi } from '../lib/api';
+import { ApiError, categoriesApi, listingsApi, mediaApi, notificationsApi, universitiesApi } from '../lib/api';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../types';
+
+function normalizeTr(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .trim();
+}
 
 const CONDITIONS = [
   { id: 'Sifir', label: 'Sıfır' },
@@ -41,6 +55,9 @@ export function CreateListingScreen() {
   const [aciklama, setAciklama] = useState('');
   const [tutar, setTutar] = useState('');
   const [durum, setDurum] = useState('Iyi');
+  const [sehir, setSehir] = useState('');
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState('');
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,6 +66,28 @@ export function CreateListingScreen() {
     queryKey: ['categories'],
     queryFn: categoriesApi.list,
   });
+
+  const directoryQuery = useQuery({
+    queryKey: ['universities', 'directory'],
+    queryFn: universitiesApi.directory,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  useEffect(() => {
+    if (!sehir && user?.universite && directoryQuery.data?.universiteler) {
+      const match = directoryQuery.data.universiteler.find(
+        (u) => u.ad.toLowerCase() === user.universite.toLowerCase()
+      );
+      if (match?.sehir) setSehir(match.sehir);
+    }
+  }, [sehir, user?.universite, directoryQuery.data?.universiteler]);
+
+  const filteredCities = useMemo(() => {
+    const all = directoryQuery.data?.sehirler ?? [];
+    const q = normalizeTr(cityQuery);
+    if (!q) return all;
+    return all.filter((c) => normalizeTr(c).includes(q));
+  }, [directoryQuery.data?.sehirler, cityQuery]);
 
   const notifQuery = useQuery({
     queryKey: ['notifications'],
@@ -136,6 +175,7 @@ export function CreateListingScreen() {
         maksimumButce: ilanTuru === 'IHTIYAC' ? num : null,
         urunDurumu: ilanTuru === 'SATIS' ? durum : null,
         fotoUrl,
+        sehir: sehir || null,
       });
 
       queryClient.invalidateQueries({ queryKey: ['listings'] });
@@ -239,6 +279,20 @@ export function CreateListingScreen() {
           })}
         </ScrollView>
 
+        <Text style={[styles.label, { color: colors.text }]}>Şehir</Text>
+        <Pressable
+          onPress={() => {
+            setCityQuery('');
+            setCityModalOpen(true);
+          }}
+          style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Text style={{ color: sehir ? colors.text : colors.muted, fontSize: 14 }}>
+            {sehir || 'Şehir seçiniz...'}
+          </Text>
+          <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        </Pressable>
+
         <Text style={[styles.label, { color: colors.text }]}>Başlık</Text>
         <TextInput
           value={baslik}
@@ -307,6 +361,46 @@ export function CreateListingScreen() {
         </Pressable>
       </ScrollView>
       <AppMenuModal visible={menuOpen} onClose={() => setMenuOpen(false)} unreadCount={unreadCount} />
+      <Modal visible={cityModalOpen} animationType="slide" transparent onRequestClose={() => setCityModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Şehir Seç</Text>
+              <Pressable onPress={() => setCityModalOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            <View style={{ padding: 12 }}>
+              <TextInput
+                value={cityQuery}
+                onChangeText={setCityQuery}
+                placeholder="Şehir adı yaz..."
+                placeholderTextColor={colors.muted}
+                style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              />
+            </View>
+            <FlatList
+              data={filteredCities}
+              keyExtractor={(c) => c}
+              style={{ maxHeight: 360 }}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => {
+                    setSehir(item);
+                    setCityModalOpen(false);
+                  }}
+                  style={[styles.cityRow, { borderBottomColor: colors.border }]}
+                >
+                  <Text style={{ color: colors.text, fontSize: 14, fontWeight: item === sehir ? '700' : '500', flex: 1 }}>
+                    {item}
+                  </Text>
+                  {item === sehir && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                </Pressable>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -350,4 +444,9 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, fontSize: 14 },
   primaryBtn: { borderRadius: 99, paddingVertical: 14, alignItems: 'center' },
   primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  modalCard: { maxHeight: '78%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
+  modalTitle: { fontSize: 16, fontWeight: '800' },
+  cityRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
 });

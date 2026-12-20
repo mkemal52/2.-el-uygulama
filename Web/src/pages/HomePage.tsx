@@ -5,11 +5,13 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  MapPin,
   PlusCircle,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -19,6 +21,7 @@ import {
   type IlanFiltreParams,
 } from '../lib/api';
 import { ListingCard } from '../components/ListingCard';
+import { MultiSelectSearch } from '../components/MultiSelectSearch';
 import { Button, Card, Input, Select, Skeleton } from '../components/ui';
 
 const SAYFA_BOYUTU = 12;
@@ -33,6 +36,7 @@ export function HomePage() {
   const [minFiyat, setMinFiyat] = useState<string>('');
   const [maxFiyat, setMaxFiyat] = useState<string>('');
   const [universite, setUniversite] = useState<string>('');
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [siralama, setSiralama] = useState<string>('EnYeni');
   const [sayfa, setSayfa] = useState<number>(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -48,6 +52,14 @@ export function HomePage() {
     queryFn: universitiesApi.list,
     staleTime: 5 * 60 * 1000,
   });
+
+  const directoryQuery = useQuery({
+    queryKey: ['universities', 'directory'],
+    queryFn: universitiesApi.directory,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const cityOptions = directoryQuery.data?.sehirler ?? [];
 
   const universityOptions = useMemo(() => {
     const set = new Set<string>(universitiesQuery.data ?? []);
@@ -65,6 +77,7 @@ export function HomePage() {
     minFiyat: minFiyat ? Number(minFiyat) : undefined,
     maxFiyat: maxFiyat ? Number(maxFiyat) : undefined,
     universite: universite || undefined,
+    sehirler: selectedCities.length > 0 ? selectedCities : undefined,
     siralama,
     sayfa,
     sayfaBoyutu: SAYFA_BOYUTU,
@@ -90,6 +103,7 @@ export function HomePage() {
     setMinFiyat('');
     setMaxFiyat('');
     setUniversite('');
+    setSelectedCities([]);
     setSiralama('EnYeni');
     setSayfa(1);
   };
@@ -100,6 +114,7 @@ export function HomePage() {
     (minFiyat ? 1 : 0) +
     (maxFiyat ? 1 : 0) +
     (universite ? 1 : 0) +
+    selectedCities.length +
     (siralama !== 'EnYeni' ? 1 : 0);
 
   const hasActiveFilters = Boolean(appliedSearch || kategoriId || activeFilterCount > 0);
@@ -358,8 +373,24 @@ export function HomePage() {
           </div>
         </form>
 
-        {(universityOptions.length > 0 || myUniv) && (
-          <div className={`${mobileFiltersOpen ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-2.5`}>
+        <div className={`${mobileFiltersOpen ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-2.5`}>
+          {cityOptions.length > 0 && (
+            <div className="w-full sm:w-64">
+              <MultiSelectSearch
+                options={cityOptions}
+                selected={selectedCities}
+                onChange={(next) => {
+                  setSelectedCities(next);
+                  setSayfa(1);
+                }}
+                placeholder="Şehirler (Tümü)"
+                searchPlaceholder="Şehir adı yaz..."
+                emptyText="Şehir bulunamadı."
+              />
+            </div>
+          )}
+
+          {(universityOptions.length > 0 || myUniv) && (
             <div className="w-full sm:w-72">
               <Select
                 aria-label="Üniversite"
@@ -378,32 +409,64 @@ export function HomePage() {
                 ))}
               </Select>
             </div>
+          )}
 
-            {myUniv && (
+          {myUniv && (
+            <button
+              type="button"
+              onClick={() => {
+                setUniversite(onlyMyUniv ? '' : myUniv);
+                setSayfa(1);
+              }}
+              style={
+                onlyMyUniv
+                  ? {
+                      background: 'var(--primary-gradient)',
+                      color: '#ffffff',
+                      borderColor: 'transparent',
+                      boxShadow: 'var(--primary-shadow)',
+                    }
+                  : {
+                      background: 'var(--pill-bg)',
+                      borderColor: 'var(--pill-border)',
+                      color: 'var(--pill-text)',
+                    }
+              }
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Sadece Kendi Üniversitem
+            </button>
+          )}
+        </div>
+
+        {selectedCities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {selectedCities.map((city) => (
+              <button
+                key={city}
+                type="button"
+                onClick={() => {
+                  setSelectedCities((prev) => prev.filter((c) => c !== city));
+                  setSayfa(1);
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+              >
+                <MapPin className="h-3 w-3" />
+                {city}
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+            {selectedCities.length > 1 && (
               <button
                 type="button"
                 onClick={() => {
-                  setUniversite(onlyMyUniv ? '' : myUniv);
+                  setSelectedCities([]);
                   setSayfa(1);
                 }}
-                style={
-                  onlyMyUniv
-                    ? {
-                        background: 'var(--primary-gradient)',
-                        color: '#ffffff',
-                        borderColor: 'transparent',
-                        boxShadow: 'var(--primary-shadow)',
-                      }
-                    : {
-                        background: 'var(--pill-bg)',
-                        borderColor: 'var(--pill-border)',
-                        color: 'var(--pill-text)',
-                      }
-                }
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+                className="px-2 py-1 text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer"
               >
-                <GraduationCap className="h-3.5 w-3.5" />
-                Sadece Kendi Üniversitem
+                Şehirleri temizle
               </button>
             )}
           </div>
