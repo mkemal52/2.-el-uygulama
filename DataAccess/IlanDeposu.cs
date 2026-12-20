@@ -156,6 +156,12 @@ public sealed class IlanDeposu
         komut.Parameters.Add("@Sehirler", SqlDbType.NVarChar, 1000).Value =
             string.IsNullOrWhiteSpace(sehirlerCsv) ? DBNull.Value : sehirlerCsv;
 
+        string? kategoriIdlerCsv = filtre.KategoriIdler is { Count: > 0 }
+            ? string.Join(',', filtre.KategoriIdler.Where(id => id > 0).Distinct())
+            : null;
+        komut.Parameters.Add("@KategoriIdler", SqlDbType.NVarChar, 500).Value =
+            string.IsNullOrWhiteSpace(kategoriIdlerCsv) ? DBNull.Value : kategoriIdlerCsv;
+
         await using var r = await komut.ExecuteReaderAsync(iptal);
         while (await r.ReadAsync(iptal))
         {

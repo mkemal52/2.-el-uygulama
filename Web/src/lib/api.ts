@@ -101,6 +101,7 @@ export interface GirisPayload {
 export interface IlanFiltreParams {
   q?: string;
   kategoriId?: number;
+  kategoriIdler?: number[];
   tur?: string;
   durum?: string;
   minFiyat?: number;
@@ -456,6 +457,9 @@ export const listingsApi = {
     const sp = new URLSearchParams();
     if (params.q) sp.set('q', params.q);
     if (params.kategoriId) sp.set('kategoriId', String(params.kategoriId));
+    if (params.kategoriIdler && params.kategoriIdler.length > 0) {
+      sp.set('kategoriIdler', params.kategoriIdler.join(','));
+    }
     if (params.tur) sp.set('tur', params.tur);
     if (params.durum) sp.set('durum', params.durum);
     if (params.minFiyat !== undefined) sp.set('minFiyat', String(params.minFiyat));

@@ -115,6 +115,7 @@ public sealed class IlanFiltreIstegi
 {
     public string? AramaMetni { get; set; }
     public int? KategoriId { get; set; }
+    public IReadOnlyList<int>? KategoriIdler { get; set; }
     public string? IlanTuru { get; set; }
     public string? UrunDurumu { get; set; }
     public decimal? MinFiyat { get; set; }

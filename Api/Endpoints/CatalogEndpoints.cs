@@ -67,6 +67,7 @@ public static class CatalogEndpoints
         listings.MapGet("/", async (
             string? q,
             int? kategoriId,
+            string? kategoriIdler,
             string? tur,
             string? durum,
             decimal? minFiyat,
@@ -87,10 +88,19 @@ public static class CatalogEndpoints
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
+            IReadOnlyList<int>? seciliKategoriler = string.IsNullOrWhiteSpace(kategoriIdler)
+                ? null
+                : kategoriIdler.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(s => int.TryParse(s, out int val) ? val : 0)
+                    .Where(val => val > 0)
+                    .Distinct()
+                    .ToList();
+
             var filtre = new IlanFiltreIstegi
             {
                 AramaMetni = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
                 KategoriId = kategoriId,
+                KategoriIdler = seciliKategoriler is { Count: > 0 } ? seciliKategoriler : null,
                 IlanTuru = string.IsNullOrWhiteSpace(tur) ? null : tur.Trim(),
                 UrunDurumu = string.IsNullOrWhiteSpace(durum) ? null : durum.Trim(),
                 MinFiyat = minFiyat,

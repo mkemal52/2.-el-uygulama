@@ -32,7 +32,7 @@ export function HomePage() {
   const { user } = useAuth();
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
-  const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
   const [tur, setTur] = useState<string>('');
   const [durum, setDurum] = useState<string>('');
   const [minFiyat, setMinFiyat] = useState<string>('');
@@ -114,7 +114,7 @@ export function HomePage() {
 
   const filterParams: IlanFiltreParams = {
     q: appliedSearch || undefined,
-    kategoriId,
+    kategoriIdler: selectedCategories.length > 0 ? selectedCategories : undefined,
     tur: tur || undefined,
     durum: durum || undefined,
     minFiyat: !priceRangeInvalid && minVal !== undefined && Number.isFinite(minVal) ? minVal : undefined,
@@ -138,7 +138,7 @@ export function HomePage() {
   };
 
   const handleResetFilters = () => {
-    setKategoriId(undefined);
+    setSelectedCategories([]);
     setTur('');
     setDurum('');
     setMinFiyat('');
@@ -156,7 +156,7 @@ export function HomePage() {
   };
 
   const activeFilterCount =
-    (kategoriId !== undefined ? 1 : 0) +
+    selectedCategories.length +
     (tur ? 1 : 0) +
     (durum ? 1 : 0) +
     (minFiyat || maxFiyat ? 1 : 0) +
@@ -164,10 +164,6 @@ export function HomePage() {
     selectedCities.length;
 
   const hasActiveFilters = Boolean(appliedSearch || activeFilterCount > 0);
-  const selectedCategoryName =
-    kategoriId !== undefined
-      ? categoriesQuery.data?.find((k) => k.kategoriId === kategoriId)?.kategoriAdi
-      : undefined;
 
   const myUniv =
     user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
@@ -323,19 +319,24 @@ export function HomePage() {
                   <X className="h-3 w-3" />
                 </button>
               )}
-              {selectedCategoryName && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setKategoriId(undefined);
-                    setSayfa(1);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
-                >
-                  {selectedCategoryName}
-                  <X className="h-3 w-3" />
-                </button>
-              )}
+              {selectedCategories.map((id) => {
+                const name = categoriesQuery.data?.find((k) => k.kategoriId === id)?.kategoriAdi;
+                if (!name) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategories((prev) => prev.filter((x) => x !== id));
+                      setSayfa(1);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                  >
+                    {name}
+                    <X className="h-3 w-3" />
+                  </button>
+                );
+              })}
               {tur && (
                 <button
                   type="button"
@@ -425,9 +426,9 @@ export function HomePage() {
         open={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
         categories={categoriesQuery.data ?? []}
-        kategoriId={kategoriId}
-        onKategoriChange={(next) => {
-          setKategoriId(next);
+        selectedCategories={selectedCategories}
+        onSelectedCategoriesChange={(next) => {
+          setSelectedCategories(next);
           setSayfa(1);
         }}
         tur={tur}

@@ -392,6 +392,7 @@ export const listingsApi = {
   list: (params: {
     q?: string;
     kategoriId?: number;
+    kategoriIdler?: number[];
     tur?: string;
     universite?: string;
     sehirler?: string[];
@@ -401,6 +402,9 @@ export const listingsApi = {
     const sp = new URLSearchParams();
     if (params.q) sp.set('q', params.q);
     if (params.kategoriId) sp.set('kategoriId', String(params.kategoriId));
+    if (params.kategoriIdler && params.kategoriIdler.length > 0) {
+      sp.set('kategoriIdler', params.kategoriIdler.join(','));
+    }
     if (params.tur) sp.set('tur', params.tur);
     if (params.universite) sp.set('universite', params.universite);
     if (params.sehirler && params.sehirler.length > 0) sp.set('sehirler', params.sehirler.join(','));

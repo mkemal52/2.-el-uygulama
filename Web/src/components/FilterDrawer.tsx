@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { GraduationCap, MapPin, SlidersHorizontal, X } from 'lucide-react';
+import { Check, GraduationCap, MapPin, SlidersHorizontal, X } from 'lucide-react';
 import type { KategoriDto } from '../lib/api';
 import { MultiSelectSearch } from './MultiSelectSearch';
 import { SearchableSelect, type SearchableOption } from './SearchableSelect';
@@ -9,8 +9,8 @@ interface FilterDrawerProps {
   open: boolean;
   onClose: () => void;
   categories: KategoriDto[];
-  kategoriId: number | undefined;
-  onKategoriChange: (id: number | undefined) => void;
+  selectedCategories: number[];
+  onSelectedCategoriesChange: (ids: number[]) => void;
   tur: string;
   onTurChange: (v: string) => void;
   durum: string;
@@ -59,8 +59,8 @@ export function FilterDrawer({
   open,
   onClose,
   categories,
-  kategoriId,
-  onKategoriChange,
+  selectedCategories,
+  onSelectedCategoriesChange,
   tur,
   onTurChange,
   durum,
@@ -152,16 +152,16 @@ export function FilterDrawer({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 pb-52 divide-y divide-[var(--border)]">
-          {/* 1. Kategoriler */}
+          {/* 1. Kategoriler (Çoklu Seçim) */}
           <section className="pb-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-                Kategoriler
+                Kategoriler{selectedCategories.length > 0 ? ` (${selectedCategories.length})` : ''}
               </h3>
-              {kategoriId !== undefined && (
+              {selectedCategories.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => onKategoriChange(undefined)}
+                  onClick={() => onSelectedCategoriesChange([])}
                   className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                 >
                   Temizle
@@ -171,23 +171,33 @@ export function FilterDrawer({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => onKategoriChange(undefined)}
-                style={pillStyle(kategoriId === undefined)}
+                onClick={() => onSelectedCategoriesChange([])}
+                style={pillStyle(selectedCategories.length === 0)}
                 className="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
               >
                 Tümü
               </button>
-              {categories.map((kat) => (
-                <button
-                  key={kat.kategoriId}
-                  type="button"
-                  onClick={() => onKategoriChange(kat.kategoriId)}
-                  style={pillStyle(kategoriId === kat.kategoriId)}
-                  className="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
-                >
-                  {kat.kategoriAdi}
-                </button>
-              ))}
+              {categories.map((kat) => {
+                const active = selectedCategories.includes(kat.kategoriId);
+                return (
+                  <button
+                    key={kat.kategoriId}
+                    type="button"
+                    onClick={() => {
+                      onSelectedCategoriesChange(
+                        active
+                          ? selectedCategories.filter((id) => id !== kat.kategoriId)
+                          : [...selectedCategories, kat.kategoriId]
+                      );
+                    }}
+                    style={pillStyle(active)}
+                    className="inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
+                  >
+                    {active && <Check className="h-3 w-3 shrink-0" />}
+                    {kat.kategoriAdi}
+                  </button>
+                );
+              })}
             </div>
           </section>
 

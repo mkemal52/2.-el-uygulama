@@ -44,7 +44,7 @@ export function HomeScreen() {
 
   const [searchText, setSearchText] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
-  const [kategoriId, setKategoriId] = useState<number | undefined>(undefined);
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
   const [selectedUniv, setSelectedUniv] = useState<string>('');
   const [univModalOpen, setUnivModalOpen] = useState(false);
   const [univQuery, setUnivQuery] = useState('');
@@ -90,12 +90,18 @@ export function HomeScreen() {
     );
   };
 
+  const toggleCategory = (id: number) => {
+    setSelectedCategories((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
   const listingsQuery = useQuery({
-    queryKey: ['listings', appliedSearch, kategoriId, selectedUniv || null, selectedCities.join(',')],
+    queryKey: ['listings', appliedSearch, selectedCategories.join(','), selectedUniv || null, selectedCities.join(',')],
     queryFn: () =>
       listingsApi.list({
         q: appliedSearch || undefined,
-        kategoriId,
+        kategoriIdler: selectedCategories.length > 0 ? selectedCategories : undefined,
         universite: selectedUniv || undefined,
         sehirler: selectedCities.length > 0 ? selectedCities : undefined,
         sayfa: 1,
@@ -267,18 +273,18 @@ export function HomeScreen() {
             contentContainerStyle={styles.chipsWrap}
           >
             <Pressable
-              onPress={() => setKategoriId(undefined)}
+              onPress={() => setSelectedCategories([])}
               style={[
                 styles.chip,
                 {
-                  backgroundColor: kategoriId === undefined ? colors.primary : colors.surface,
-                  borderColor: kategoriId === undefined ? colors.primary : colors.border,
+                  backgroundColor: selectedCategories.length === 0 ? colors.primary : colors.surface,
+                  borderColor: selectedCategories.length === 0 ? colors.primary : colors.border,
                 },
               ]}
             >
               <Text
                 style={{
-                  color: kategoriId === undefined ? '#fff' : colors.text,
+                  color: selectedCategories.length === 0 ? '#fff' : colors.text,
                   fontSize: 12,
                   fontWeight: '600',
                 }}
@@ -287,19 +293,23 @@ export function HomeScreen() {
               </Text>
             </Pressable>
             {categoriesQuery.data?.map((k) => {
-              const active = kategoriId === k.kategoriId;
+              const active = selectedCategories.includes(k.kategoriId);
               return (
                 <Pressable
                   key={k.kategoriId}
-                  onPress={() => setKategoriId(k.kategoriId)}
+                  onPress={() => toggleCategory(k.kategoriId)}
                   style={[
                     styles.chip,
                     {
                       backgroundColor: active ? colors.primary : colors.surface,
                       borderColor: active ? colors.primary : colors.border,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
                     },
                   ]}
                 >
+                  {active && <Ionicons name="checkmark" size={12} color="#fff" />}
                   <Text
                     style={{
                       color: active ? '#fff' : colors.text,
