@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
-  GraduationCap,
   MapPin,
   PlusCircle,
   RotateCcw,
@@ -18,12 +17,14 @@ import {
   categoriesApi,
   listingsApi,
   universitiesApi,
+  urunDurumuLabel,
   type IlanFiltreParams,
 } from '../lib/api';
+import { FilterDrawer } from '../components/FilterDrawer';
 import { ListingCard } from '../components/ListingCard';
-import { MultiSelectSearch } from '../components/MultiSelectSearch';
-import { SearchableSelect, type SearchableOption } from '../components/SearchableSelect';
-import { Button, Card, Input, Select, Skeleton } from '../components/ui';
+import { SortDropdown } from '../components/SortDropdown';
+import { type SearchableOption } from '../components/SearchableSelect';
+import { Button, Card, Input, Skeleton } from '../components/ui';
 
 const SAYFA_BOYUTU = 12;
 
@@ -40,7 +41,7 @@ export function HomePage() {
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [siralama, setSiralama] = useState<string>('EnYeni');
   const [sayfa, setSayfa] = useState<number>(1);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -136,9 +137,7 @@ export function HomePage() {
     setSayfa(1);
   };
 
-  const handleReset = () => {
-    setSearchInput('');
-    setAppliedSearch('');
+  const handleResetFilters = () => {
     setKategoriId(undefined);
     setTur('');
     setDurum('');
@@ -146,20 +145,29 @@ export function HomePage() {
     setMaxFiyat('');
     setUniversite('');
     setSelectedCities([]);
-    setSiralama('EnYeni');
     setSayfa(1);
   };
 
+  const handleReset = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+    handleResetFilters();
+    setSiralama('EnYeni');
+  };
+
   const activeFilterCount =
+    (kategoriId !== undefined ? 1 : 0) +
     (tur ? 1 : 0) +
     (durum ? 1 : 0) +
-    (minFiyat ? 1 : 0) +
-    (maxFiyat ? 1 : 0) +
+    (minFiyat || maxFiyat ? 1 : 0) +
     (universite ? 1 : 0) +
-    selectedCities.length +
-    (siralama !== 'EnYeni' ? 1 : 0);
+    selectedCities.length;
 
-  const hasActiveFilters = Boolean(appliedSearch || kategoriId || activeFilterCount > 0);
+  const hasActiveFilters = Boolean(appliedSearch || activeFilterCount > 0);
+  const selectedCategoryName =
+    kategoriId !== undefined
+      ? categoriesQuery.data?.find((k) => k.kategoriId === kategoriId)?.kategoriAdi
+      : undefined;
 
   const myUniv =
     user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
@@ -222,292 +230,75 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        <button
-          type="button"
-          onClick={() => {
-            setKategoriId(undefined);
-            setSayfa(1);
-          }}
-          style={
-            kategoriId === undefined
-              ? {
-                  background: 'var(--primary-gradient)',
-                  color: '#ffffff',
-                  borderColor: 'transparent',
-                  boxShadow: 'var(--primary-shadow)',
-                }
-              : {
-                  background: 'var(--pill-bg)',
-                  borderColor: 'var(--pill-border)',
-                  color: 'var(--pill-text)',
-                }
-          }
-          className="shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
-        >
-          Tüm Kategoriler
-        </button>
-        {categoriesQuery.data?.map((kat) => {
-          const aktif = kategoriId === kat.kategoriId;
-          return (
-            <button
-              key={kat.kategoriId}
-              type="button"
-              onClick={() => {
-                setKategoriId(kat.kategoriId);
-                setSayfa(1);
-              }}
-              style={
-                aktif
-                  ? {
-                      background: 'var(--primary-gradient)',
-                      color: '#ffffff',
-                      borderColor: 'transparent',
-                      boxShadow: 'var(--primary-shadow)',
-                    }
-                  : {
-                      background: 'var(--pill-bg)',
-                      borderColor: 'var(--pill-border)',
-                      color: 'var(--pill-text)',
-                    }
-              }
-              className="shrink-0 rounded-full border px-4 py-1.5 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
-            >
-              {kat.kategoriAdi}
-            </button>
-          );
-        })}
-      </div>
-
+      {/* Sade Araç Çubuğu: Arama + Filtrele + E-Ticaret Sıralama */}
       <div className="relative z-20 space-y-2.5">
-        <form onSubmit={handleSearchSubmit} className="space-y-2.5">
-          {/* Arama Satırı + Mobilde Filtre Aç/Kapat Düğmesi */}
-          <div className="flex items-center gap-2 md:hidden">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--muted)]" />
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Ne arıyorsun?"
-                className="h-9 rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-9 text-xs shadow-xs"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen((o) => !o)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                mobileFiltersOpen || activeFilterCount > 0
-                  ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                  : 'border-[var(--pill-border)] bg-[var(--pill-bg)] text-[var(--pill-text)]'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Filtrele
-              {activeFilterCount > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[10px] font-bold text-white">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div
-            className={`${
-              mobileFiltersOpen ? 'grid' : 'hidden'
-            } grid-cols-2 gap-2 md:grid md:grid-cols-12 md:gap-2.5`}
-          >
-            <div className="relative hidden md:block md:col-span-4">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-2.5">
+          <form onSubmit={handleSearchSubmit} className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--muted)]" />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Başlık, açıklama veya kategori ara..."
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] pl-10 shadow-xs"
+                placeholder="Başlık, açıklama veya ürün ara..."
+                className="rounded-full border-[var(--pill-border)] bg-[var(--pill-bg)] pl-10 pr-9 shadow-xs"
               />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    if (appliedSearch) {
+                      setAppliedSearch('');
+                      setSayfa(1);
+                    }
+                  }}
+                  aria-label="Aramayı temizle"
+                  className="absolute right-3 top-2.5 flex h-5 w-5 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
+            <button
+              type="submit"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: 'var(--primary-shadow)',
+              }}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-xs sm:text-sm font-semibold text-white transition-all hover:opacity-95 cursor-pointer"
+            >
+              Ara
+            </button>
+          </form>
 
-            <div className="md:col-span-2">
-              <Select
-                aria-label="İlan Türü"
-                value={tur}
-                onChange={(e) => {
-                  setTur(e.target.value);
-                  setSayfa(1);
-                }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              >
-                <option value="">Tümü (Satış & İhtiyaç)</option>
-                <option value="SATIS">Satış İlanları</option>
-                <option value="IHTIYAC">İhtiyaç İlanları</option>
-              </Select>
-            </div>
-
-            <div className="md:col-span-2">
-              <Select
-                aria-label="Ürün Durumu"
-                value={durum}
-                onChange={(e) => {
-                  setDurum(e.target.value);
-                  setSayfa(1);
-                }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              >
-                <option value="">Tüm Durumlar</option>
-                <option value="Sifir">Sıfır</option>
-                <option value="YeniGibi">Yeni Gibi</option>
-                <option value="Iyi">İyi</option>
-                <option value="Orta">Orta</option>
-              </Select>
-            </div>
-
-            <div className="col-span-2 flex gap-2 md:col-span-2">
-              <Input
-                type="number"
-                min={0}
-                placeholder="Min ₺"
-                value={minFiyat}
-                onChange={(e) => {
-                  setMinFiyat(e.target.value);
-                  setSayfa(1);
-                }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              />
-              <Input
-                type="number"
-                min={0}
-                placeholder="Max ₺"
-                value={maxFiyat}
-                onChange={(e) => {
-                  setMaxFiyat(e.target.value);
-                  setSayfa(1);
-                }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              />
-            </div>
-
-            <div className="col-span-2 flex gap-2 md:col-span-2">
-              <Select
-                aria-label="Sıralama"
-                value={siralama}
-                onChange={(e) => {
-                  setSiralama(e.target.value);
-                  setSayfa(1);
-                }}
-                className="rounded-full bg-[var(--pill-bg)] border-[var(--pill-border)] shadow-xs"
-              >
-                <option value="EnYeni">En Yeni</option>
-                <option value="EnEski">En Eski</option>
-                <option value="EnUcuz">En Ucuz</option>
-                <option value="EnPahali">En Pahalı</option>
-                <option value="EnCokGoruntulenen">En Çok Görüntülenen</option>
-              </Select>
-              <button
-                type="submit"
-                style={{
-                  background: 'var(--primary-gradient)',
-                  boxShadow: 'var(--primary-shadow)',
-                }}
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition-all hover:opacity-95 cursor-pointer"
-              >
-                Ara
-              </button>
-            </div>
-          </div>
-        </form>
-
-        <div className={`${mobileFiltersOpen ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-2.5`}>
-          {cityOptions.length > 0 && (
-            <div className="w-full sm:w-64">
-              <MultiSelectSearch
-                options={cityOptions}
-                selected={selectedCities}
-                onChange={(next) => {
-                  setSelectedCities(next);
-                  setSayfa(1);
-                }}
-                placeholder="Şehirler (Tümü)"
-                searchPlaceholder="Şehir adı yaz..."
-                emptyText="Şehir bulunamadı."
-              />
-            </div>
-          )}
-
-          {(universityOptions.length > 0 || myUniv) && (
-            <div className="w-full sm:w-80">
-              <SearchableSelect
-                options={universityOptions}
-                value={universite}
-                onChange={(next) => {
-                  setUniversite(next);
-                  setSayfa(1);
-                }}
-                placeholder="Tüm Üniversiteler"
-                searchPlaceholder="Üniversite veya şehir yaz..."
-                emptyText="Üniversite bulunamadı."
-              />
-            </div>
-          )}
-
-          {myUniv && (
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
             <button
               type="button"
-              onClick={() => {
-                setUniversite(onlyMyUniv ? '' : myUniv);
+              onClick={() => setFilterDrawerOpen(true)}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-xs transition-all cursor-pointer ${
+                activeFilterCount > 0
+                  ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                  : 'border-[var(--pill-border)] bg-[var(--pill-bg)] text-[var(--text)] hover:border-[var(--primary)]/50'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Filtrele</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[10px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <SortDropdown
+              value={siralama}
+              onChange={(next) => {
+                setSiralama(next);
                 setSayfa(1);
               }}
-              style={
-                onlyMyUniv
-                  ? {
-                      background: 'var(--primary-gradient)',
-                      color: '#ffffff',
-                      borderColor: 'transparent',
-                      boxShadow: 'var(--primary-shadow)',
-                    }
-                  : {
-                      background: 'var(--pill-bg)',
-                      borderColor: 'var(--pill-border)',
-                      color: 'var(--pill-text)',
-                    }
-              }
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
-            >
-              <GraduationCap className="h-3.5 w-3.5" />
-              Sadece Kendi Üniversitem
-            </button>
-          )}
-        </div>
-
-        {selectedCities.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {selectedCities.map((city) => (
-              <button
-                key={city}
-                type="button"
-                onClick={() => {
-                  setSelectedCities((prev) => prev.filter((c) => c !== city));
-                  setSayfa(1);
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
-              >
-                <MapPin className="h-3 w-3" />
-                {city}
-                <X className="h-3 w-3" />
-              </button>
-            ))}
-            {selectedCities.length > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCities([]);
-                  setSayfa(1);
-                }}
-                className="px-2 py-1 text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer"
-              >
-                Şehirleri temizle
-              </button>
-            )}
+            />
           </div>
-        )}
+        </div>
 
         {priceRangeInvalid && (
           <div className="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3.5 py-2 text-xs font-medium text-[var(--warning)]">
@@ -515,53 +306,170 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Mobilde hızlı "Üniversitem" düğmesi */}
-        {myUniv && !mobileFiltersOpen && (
-          <div className="flex items-center gap-2 md:hidden">
-            <button
-              type="button"
-              onClick={() => {
-                setUniversite(onlyMyUniv ? '' : myUniv);
-                setSayfa(1);
-              }}
-              style={
-                onlyMyUniv
-                  ? {
-                      background: 'var(--primary-gradient)',
-                      color: '#ffffff',
-                      borderColor: 'transparent',
-                      boxShadow: 'var(--primary-shadow)',
-                    }
-                  : {
-                      background: 'var(--pill-bg)',
-                      borderColor: 'var(--pill-border)',
-                      color: 'var(--pill-text)',
-                    }
-              }
-              className="inline-flex h-7 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-all cursor-pointer"
-            >
-              <GraduationCap className="h-3 w-3" />
-              {onlyMyUniv ? 'Üniversitem (Aktif)' : 'Sadece Üniversitem'}
-            </button>
-          </div>
-        )}
-
         {hasActiveFilters && (
-          <div className="flex items-center justify-between px-1 text-xs text-[var(--muted)]">
-            <span>
-              {data ? `${data.toplamKayit} ilan listeleniyor` : 'Filtre uygulanıyor...'}
-            </span>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1 font-medium text-[var(--primary)] hover:underline cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Filtreleri Temizle
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {appliedSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setAppliedSearch('');
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  &ldquo;{appliedSearch}&rdquo;
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {selectedCategoryName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKategoriId(undefined);
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  {selectedCategoryName}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {tur && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTur('');
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  {tur === 'SATIS' ? 'Satış' : 'İhtiyaç'}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {durum && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDurum('');
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  {urunDurumuLabel(durum) || durum}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {(minFiyat || maxFiyat) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinFiyat('');
+                    setMaxFiyat('');
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  {minFiyat || '0'} – {maxFiyat ? `${maxFiyat} ₺` : '∞'}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {selectedCities.map((city) => (
+                <button
+                  key={city}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCities((prev) => prev.filter((c) => c !== city));
+                    setSayfa(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  <MapPin className="h-3 w-3" />
+                  {city}
+                  <X className="h-3 w-3" />
+                </button>
+              ))}
+              {universite && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUniversite('');
+                    setSayfa(1);
+                  }}
+                  className="inline-flex max-w-[260px] items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
+                >
+                  <span className="truncate">{universite}</span>
+                  <X className="h-3 w-3 shrink-0" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
+              <span>{data ? `${data.toplamKayit} ilan bulundu` : 'Filtre uygulanıyor...'}</span>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Tümünü Temizle
+              </button>
+            </div>
           </div>
         )}
       </div>
+
+      <FilterDrawer
+        open={filterDrawerOpen}
+        onClose={() => setFilterDrawerOpen(false)}
+        categories={categoriesQuery.data ?? []}
+        kategoriId={kategoriId}
+        onKategoriChange={(next) => {
+          setKategoriId(next);
+          setSayfa(1);
+        }}
+        tur={tur}
+        onTurChange={(next) => {
+          setTur(next);
+          setSayfa(1);
+        }}
+        durum={durum}
+        onDurumChange={(next) => {
+          setDurum(next);
+          setSayfa(1);
+        }}
+        minFiyat={minFiyat}
+        maxFiyat={maxFiyat}
+        onMinFiyatChange={(next) => {
+          setMinFiyat(next);
+          setSayfa(1);
+        }}
+        onMaxFiyatChange={(next) => {
+          setMaxFiyat(next);
+          setSayfa(1);
+        }}
+        priceRangeInvalid={priceRangeInvalid}
+        cityOptions={cityOptions}
+        selectedCities={selectedCities}
+        onSelectedCitiesChange={(next) => {
+          setSelectedCities(next);
+          setSayfa(1);
+        }}
+        universityOptions={universityOptions}
+        universite={universite}
+        onUniversiteChange={(next) => {
+          setUniversite(next);
+          setSayfa(1);
+        }}
+        myUniv={myUniv}
+        onlyMyUniv={onlyMyUniv}
+        activeFilterCount={activeFilterCount}
+        totalCount={data?.toplamKayit}
+        isLoading={listingsQuery.isFetching}
+        onReset={handleResetFilters}
+      />
 
       {listingsQuery.isLoading ? (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
