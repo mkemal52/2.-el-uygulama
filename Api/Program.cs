@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 var builder = WebApplication.CreateBuilder(args);
 
 string? baglantiCumlesi = builder.Configuration["Veritabani:BaglantiCumlesi"]
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
     ?? Environment.GetEnvironmentVariable("MAKUPAZAR_BAGLANTI_CUMLESI");
 
 if (string.IsNullOrWhiteSpace(baglantiCumlesi))
