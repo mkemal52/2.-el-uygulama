@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react';
 
 interface Props {
@@ -23,7 +23,7 @@ function normalizeTr(text: string): string {
     .trim();
 }
 
-export function MultiSelectSearch({
+export const MultiSelectSearch = memo(function MultiSelectSearch({
   options,
   selected,
   onChange,
@@ -39,11 +39,16 @@ export function MultiSelectSearch({
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
+  const indexedOptions = useMemo(
+    () => options.map((opt) => ({ opt, norm: normalizeTr(opt) })),
+    [options]
+  );
+
   const filtered = useMemo(() => {
     const q = normalizeTr(query);
     if (!q) return options;
-    return options.filter((opt) => normalizeTr(opt).includes(q));
-  }, [options, query]);
+    return indexedOptions.filter((entry) => entry.norm.includes(q)).map((entry) => entry.opt);
+  }, [indexedOptions, options, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,4 +207,4 @@ export function MultiSelectSearch({
       )}
     </div>
   );
-}
+});

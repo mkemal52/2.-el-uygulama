@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+
+const VISIBLE_LIMIT = 60;
 
 export interface SearchableOption {
   value: string;
@@ -30,7 +32,7 @@ function normalizeTr(text: string): string {
     .trim();
 }
 
-export function SearchableSelect({
+export const SearchableSelect = memo(function SearchableSelect({
   options,
   value,
   onChange,
@@ -49,14 +51,24 @@ export function SearchableSelect({
     [options, value]
   );
 
+  // Seçeneklerin normalize edilmiş arama metinlerini bir kez ön-hesapla.
+  const indexedOptions = useMemo(
+    () =>
+      options.map((opt) => ({
+        opt,
+        normHay: normalizeTr(`${opt.label} ${opt.sublabel ?? ''}`),
+      })),
+    [options]
+  );
+
   const filtered = useMemo(() => {
     const q = normalizeTr(query);
     if (!q) return options;
-    return options.filter((o) => {
-      const hay = normalizeTr(`${o.label} ${o.sublabel ?? ''}`);
-      return hay.includes(q);
-    });
-  }, [options, query]);
+    return indexedOptions.filter((entry) => entry.normHay.includes(q)).map((entry) => entry.opt);
+  }, [indexedOptions, options, query]);
+
+  const visibleOptions = useMemo(() => filtered.slice(0, VISIBLE_LIMIT), [filtered]);
+  const hasMore = filtered.length > VISIBLE_LIMIT;
 
   useEffect(() => {
     if (!open) return;
@@ -167,39 +179,46 @@ export function SearchableSelect({
           </div>
 
           <div className="max-h-64 overflow-y-auto divide-y divide-[var(--border)]/50">
-            {filtered.length > 0 ? (
-              filtered.map((opt) => {
-                const selected = opt.value === value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelect(opt.value)}
-                    className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                        : 'hover:bg-[var(--surface-alt)] text-[var(--text)]'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className={`truncate ${selected ? 'font-bold' : 'font-medium'}`}>
-                        {opt.label}
-                      </p>
-                      {opt.sublabel && (
-                        <p className="truncate text-[10px] text-[var(--muted)]">{opt.sublabel}</p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {opt.badge && (
-                        <span className="rounded-full bg-[var(--surface-alt)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
-                          {opt.badge}
-                        </span>
-                      )}
-                      {selected && <Check className="h-3.5 w-3.5 text-[var(--primary)]" />}
-                    </div>
-                  </button>
-                );
-              })
+            {visibleOptions.length > 0 ? (
+              <>
+                {visibleOptions.map((opt) => {
+                  const selected = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSelect(opt.value)}
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                          : 'hover:bg-[var(--surface-alt)] text-[var(--text)]'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate ${selected ? 'font-bold' : 'font-medium'}`}>
+                          {opt.label}
+                        </p>
+                        {opt.sublabel && (
+                          <p className="truncate text-[10px] text-[var(--muted)]">{opt.sublabel}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {opt.badge && (
+                          <span className="rounded-full bg-[var(--surface-alt)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
+                            {opt.badge}
+                          </span>
+                        )}
+                        {selected && <Check className="h-3.5 w-3.5 text-[var(--primary)]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+                {hasMore && (
+                  <div className="px-3 py-2 text-center text-[11px] text-[var(--muted)]">
+                    İlk {VISIBLE_LIMIT} sonuç gösteriliyor — daraltmak için yazmaya devam edin.
+                  </div>
+                )}
+              </>
             ) : (
               <div className="px-3 py-6 text-center text-xs text-[var(--muted)]">{emptyText}</div>
             )}
@@ -208,4 +227,4 @@ export function SearchableSelect({
       )}
     </div>
   );
-}
+});

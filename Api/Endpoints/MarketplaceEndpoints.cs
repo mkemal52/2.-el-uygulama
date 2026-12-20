@@ -4,6 +4,7 @@ using MakuPazar.Api.Services;
 using MakuPazar.Core.DataAccess;
 using MakuPazar.Core.Models;
 using MakuPazar.Core.Services;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MakuPazar.Api.Endpoints;
 
@@ -666,6 +667,7 @@ public static class MarketplaceEndpoints
             KategoriEkleRequest req,
             ClaimsPrincipal user,
             RaporVeYonetimServisi raporServisi,
+            IMemoryCache cache,
             CancellationToken iptal) =>
         {
             var sonuc = await raporServisi.KategoriEkleAsync(
@@ -681,6 +683,7 @@ public static class MarketplaceEndpoints
                     statusCode: ApiHelpers.HatadanStatusKodu(sonuc.Mesaj));
             }
 
+            cache.Remove("cache:categories:active");
             return Results.Created("/api/v1/categories", new KategoriOlusturResponse(sonuc.Veri, sonuc.Mesaj));
         });
 

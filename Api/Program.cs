@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Threading.RateLimiting;
 using MakuPazar.Api.Endpoints;
 using MakuPazar.Api.Services;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,15 @@ builder.Services.AddScoped<SiparisVeMesajServisi>();
 builder.Services.AddScoped<RaporVeYonetimServisi>();
 
 builder.Services.AddProblemDetails();
+builder.Services.AddMemoryCache();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 
 builder.Services.AddAuthentication(options =>
     {
@@ -188,13 +199,29 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.UseResponseCompression();
+
 string wwwrootDir = app.Environment.WebRootPath
     ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 bool spaHazir = File.Exists(Path.Combine(wwwrootDir, "index.html"));
 if (spaHazir)
 {
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            string reqPath = ctx.Context.Request.Path.Value ?? string.Empty;
+            if (reqPath.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            }
+            else if (reqPath.EndsWith("index.html", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+            }
+        }
+    });
 }
 
 app.UseCors("WebApp");

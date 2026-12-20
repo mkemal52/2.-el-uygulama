@@ -29,8 +29,13 @@ public static class MediaEndpoints
             if (!gorselServisi.TryResolveFile(gorselServisi.YuklemeKlasoru, fileName, out string fullPath, out string contentType))
                 return Results.NotFound();
 
-            http.Response.Headers.CacheControl = "public, max-age=86400";
-            return Results.File(fullPath, contentType);
+            DateTime lastWriteUtc = File.GetLastWriteTimeUtc(fullPath);
+            http.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.File(
+                fullPath,
+                contentType,
+                lastModified: new DateTimeOffset(lastWriteUtc, TimeSpan.Zero),
+                enableRangeProcessing: true);
         });
 
         app.MapGet("/media/demo/{fileName}", (
@@ -45,8 +50,13 @@ public static class MediaEndpoints
             if (!gorselServisi.TryResolveFile(gorselServisi.DemoKlasoru, fileName, out string fullPath, out string contentType))
                 return Results.NotFound();
 
-            http.Response.Headers.CacheControl = "public, max-age=86400";
-            return Results.File(fullPath, contentType);
+            DateTime lastWriteUtc = File.GetLastWriteTimeUtc(fullPath);
+            http.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.File(
+                fullPath,
+                contentType,
+                lastModified: new DateTimeOffset(lastWriteUtc, TimeSpan.Zero),
+                enableRangeProcessing: true);
         });
     }
 }

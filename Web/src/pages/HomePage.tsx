@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
@@ -20,7 +20,7 @@ import {
   urunDurumuLabel,
   type IlanFiltreParams,
 } from '../lib/api';
-import { FilterDrawer } from '../components/FilterDrawer';
+import { FilterDrawer, type FilterValues } from '../components/FilterDrawer';
 import { ListingCard } from '../components/ListingCard';
 import { SortDropdown } from '../components/SortDropdown';
 import { type SearchableOption } from '../components/SearchableSelect';
@@ -129,6 +129,7 @@ export function HomePage() {
   const listingsQuery = useQuery({
     queryKey: ['listings', filterParams],
     queryFn: () => listingsApi.list(filterParams),
+    placeholderData: keepPreviousData,
   });
 
   const handleSearchSubmit = (e: FormEvent) => {
@@ -137,7 +138,24 @@ export function HomePage() {
     setSayfa(1);
   };
 
-  const handleResetFilters = () => {
+  const handleApplyFilters = useCallback((values: FilterValues) => {
+    setSelectedCategories(values.selectedCategories);
+    setTur(values.tur);
+    setDurum(values.durum);
+    setMinFiyat(values.minFiyat);
+    setMaxFiyat(values.maxFiyat);
+    setSelectedCities(values.selectedCities);
+    setUniversite(values.universite);
+    setSayfa(1);
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setFilterDrawerOpen(false);
+  }, []);
+
+  const handleReset = () => {
+    setSearchInput('');
+    setAppliedSearch('');
     setSelectedCategories([]);
     setTur('');
     setDurum('');
@@ -145,15 +163,22 @@ export function HomePage() {
     setMaxFiyat('');
     setUniversite('');
     setSelectedCities([]);
+    setSiralama('EnYeni');
     setSayfa(1);
   };
 
-  const handleReset = () => {
-    setSearchInput('');
-    setAppliedSearch('');
-    handleResetFilters();
-    setSiralama('EnYeni');
-  };
+  const filterValues = useMemo<FilterValues>(
+    () => ({
+      selectedCategories,
+      tur,
+      durum,
+      minFiyat,
+      maxFiyat,
+      selectedCities,
+      universite,
+    }),
+    [selectedCategories, tur, durum, minFiyat, maxFiyat, selectedCities, universite]
+  );
 
   const activeFilterCount =
     selectedCategories.length +
@@ -167,7 +192,6 @@ export function HomePage() {
 
   const myUniv =
     user?.universite && user.universite !== 'Öğrencidenn Yönetimi' ? user.universite : null;
-  const onlyMyUniv = Boolean(myUniv && universite === myUniv);
 
   const data = listingsQuery.data;
 
@@ -181,16 +205,6 @@ export function HomePage() {
         }}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-8 shadow-sm"
       >
-        {/* Yumuşak dekoratif ışık halkaları */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-white/25 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-white/20 blur-2xl"
-        />
-
         <div className="relative z-10 flex flex-row items-center justify-between gap-3">
           <div className="max-w-2xl space-y-1 sm:space-y-2 min-w-0">
             <span
@@ -199,7 +213,7 @@ export function HomePage() {
                 color: 'var(--hero-badge-text)',
                 borderColor: 'var(--hero-badge-border)',
               }}
-              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-medium backdrop-blur-sm"
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-medium"
             >
               <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400" />
               Tüm Üniversiteler
@@ -424,52 +438,13 @@ export function HomePage() {
 
       <FilterDrawer
         open={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
+        initialValues={filterValues}
+        onApply={handleApplyFilters}
+        onClose={handleCloseDrawer}
         categories={categoriesQuery.data ?? []}
-        selectedCategories={selectedCategories}
-        onSelectedCategoriesChange={(next) => {
-          setSelectedCategories(next);
-          setSayfa(1);
-        }}
-        tur={tur}
-        onTurChange={(next) => {
-          setTur(next);
-          setSayfa(1);
-        }}
-        durum={durum}
-        onDurumChange={(next) => {
-          setDurum(next);
-          setSayfa(1);
-        }}
-        minFiyat={minFiyat}
-        maxFiyat={maxFiyat}
-        onMinFiyatChange={(next) => {
-          setMinFiyat(next);
-          setSayfa(1);
-        }}
-        onMaxFiyatChange={(next) => {
-          setMaxFiyat(next);
-          setSayfa(1);
-        }}
-        priceRangeInvalid={priceRangeInvalid}
         cityOptions={cityOptions}
-        selectedCities={selectedCities}
-        onSelectedCitiesChange={(next) => {
-          setSelectedCities(next);
-          setSayfa(1);
-        }}
         universityOptions={universityOptions}
-        universite={universite}
-        onUniversiteChange={(next) => {
-          setUniversite(next);
-          setSayfa(1);
-        }}
         myUniv={myUniv}
-        onlyMyUniv={onlyMyUniv}
-        activeFilterCount={activeFilterCount}
-        totalCount={data?.toplamKayit}
-        isLoading={listingsQuery.isFetching}
-        onReset={handleResetFilters}
       />
 
       {listingsQuery.isLoading ? (
@@ -494,7 +469,11 @@ export function HomePage() {
         </Card>
       ) : data && data.ogeler.length > 0 ? (
         <>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div
+            className={`grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 transition-opacity duration-150 ${
+              listingsQuery.isPlaceholderData ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
             {data.ogeler.map((ilan) => (
               <ListingCard key={ilan.ilanId} ilan={ilan} />
             ))}

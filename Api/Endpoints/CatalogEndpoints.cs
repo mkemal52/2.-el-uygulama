@@ -4,6 +4,7 @@ using MakuPazar.Api.Services;
 using MakuPazar.Core.DataAccess;
 using MakuPazar.Core.Models;
 using MakuPazar.Core.Services;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MakuPazar.Api.Endpoints;
 
@@ -13,15 +14,20 @@ public static class CatalogEndpoints
     {
         apiV1.MapGet("/categories", async (
             KategoriServisi kategoriServisi,
+            IMemoryCache cache,
             CancellationToken iptal) =>
         {
-            var kategoriler = await kategoriServisi.AktifKategorileriGetirAsync(iptal);
-            var dto = kategoriler.Select(k => new KategoriDto(
-                k.KategoriId,
-                k.KategoriAdi,
-                k.Aciklama,
-                k.IkonKodu)).ToList();
-            return Results.Ok(dto);
+            var dto = await cache.GetOrCreateAsync("cache:categories:active", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                var kategoriler = await kategoriServisi.AktifKategorileriGetirAsync(iptal);
+                return kategoriler.Select(k => new KategoriDto(
+                    k.KategoriId,
+                    k.KategoriAdi,
+                    k.Aciklama,
+                    k.IkonKodu)).ToList();
+            });
+            return Results.Ok(dto ?? []);
         });
 
         apiV1.MapGet("/universities", async (
@@ -34,32 +40,39 @@ public static class CatalogEndpoints
 
         apiV1.MapGet("/universities/directory", async (
             IlanServisi ilanServisi,
+            IMemoryCache cache,
             CancellationToken iptal) =>
         {
-            var aktifler = await ilanServisi.AktifUniversiteleriGetirAsync(iptal);
-            var uniMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var (ad, sehir) in UniversiteDizini.TumUniversitelerVeSehirler())
+            var dto = await cache.GetOrCreateAsync("cache:universities:directory", async entry =>
             {
-                uniMap[ad] = sehir;
-            }
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2);
+                var aktifler = await ilanServisi.AktifUniversiteleriGetirAsync(iptal);
+                var uniMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (string u in aktifler)
-            {
-                if (!string.IsNullOrWhiteSpace(u) && !uniMap.ContainsKey(u))
+                foreach (var (ad, sehir) in UniversiteDizini.TumUniversitelerVeSehirler())
                 {
-                    string sehir = UniversiteDizini.UniversitedenSehirBul(u) ?? "Diğer";
-                    uniMap[u] = sehir;
+                    uniMap[ad] = sehir;
                 }
-            }
 
-            var trComparer = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
-            var universiteler = uniMap
-                .Select(kv => new UniversiteDizinOgesiDto(kv.Key, kv.Value))
-                .OrderBy(x => x.Ad, trComparer)
-                .ToList();
+                foreach (string u in aktifler)
+                {
+                    if (!string.IsNullOrWhiteSpace(u) && !uniMap.ContainsKey(u))
+                    {
+                        string sehir = UniversiteDizini.UniversitedenSehirBul(u) ?? "Diğer";
+                        uniMap[u] = sehir;
+                    }
+                }
 
-            return Results.Ok(new UniversiteDiziniDto(UniversiteDizini.TumSehirler(), universiteler));
+                var trComparer = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+                var universiteler = uniMap
+                    .Select(kv => new UniversiteDizinOgesiDto(kv.Key, kv.Value))
+                    .OrderBy(x => x.Ad, trComparer)
+                    .ToList();
+
+                return new UniversiteDiziniDto(UniversiteDizini.TumSehirler(), universiteler);
+            });
+
+            return Results.Ok(dto);
         });
 
         var listings = apiV1.MapGroup("/listings");

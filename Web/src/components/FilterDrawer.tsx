@@ -1,38 +1,40 @@
-import { useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Check, GraduationCap, MapPin, SlidersHorizontal, X } from 'lucide-react';
 import type { KategoriDto } from '../lib/api';
 import { MultiSelectSearch } from './MultiSelectSearch';
 import { SearchableSelect, type SearchableOption } from './SearchableSelect';
 import { Button, Input } from './ui';
 
-interface FilterDrawerProps {
-  open: boolean;
-  onClose: () => void;
-  categories: KategoriDto[];
+export interface FilterValues {
   selectedCategories: number[];
-  onSelectedCategoriesChange: (ids: number[]) => void;
   tur: string;
-  onTurChange: (v: string) => void;
   durum: string;
-  onDurumChange: (v: string) => void;
   minFiyat: string;
   maxFiyat: string;
-  onMinFiyatChange: (v: string) => void;
-  onMaxFiyatChange: (v: string) => void;
-  priceRangeInvalid: boolean;
-  cityOptions: string[];
   selectedCities: string[];
-  onSelectedCitiesChange: (cities: string[]) => void;
-  universityOptions: SearchableOption[];
   universite: string;
-  onUniversiteChange: (v: string) => void;
-  myUniv: string | null;
-  onlyMyUniv: boolean;
-  activeFilterCount: number;
-  totalCount?: number;
-  isLoading: boolean;
-  onReset: () => void;
 }
+
+interface FilterDrawerProps {
+  open: boolean;
+  initialValues: FilterValues;
+  onApply: (values: FilterValues) => void;
+  onClose: () => void;
+  categories: KategoriDto[];
+  cityOptions: string[];
+  universityOptions: SearchableOption[];
+  myUniv: string | null;
+}
+
+const EMPTY_FILTERS: FilterValues = {
+  selectedCategories: [],
+  tur: '',
+  durum: '',
+  minFiyat: '',
+  maxFiyat: '',
+  selectedCities: [],
+  universite: '',
+};
 
 const TUR_OPTIONS = [
   { value: '', label: 'Tümü' },
@@ -55,34 +57,26 @@ const QUICK_PRICES = [
   { label: '5.000 ₺+', min: '5000', max: '' },
 ];
 
-export function FilterDrawer({
+export const FilterDrawer = memo(function FilterDrawer({
   open,
+  initialValues,
+  onApply,
   onClose,
   categories,
-  selectedCategories,
-  onSelectedCategoriesChange,
-  tur,
-  onTurChange,
-  durum,
-  onDurumChange,
-  minFiyat,
-  maxFiyat,
-  onMinFiyatChange,
-  onMaxFiyatChange,
-  priceRangeInvalid,
   cityOptions,
-  selectedCities,
-  onSelectedCitiesChange,
   universityOptions,
-  universite,
-  onUniversiteChange,
   myUniv,
-  onlyMyUniv,
-  activeFilterCount,
-  totalCount,
-  isLoading,
-  onReset,
 }: FilterDrawerProps) {
+  const [draft, setDraft] = useState<FilterValues>(initialValues);
+
+  // Panel her açıldığında aktif filtreleri taslak state'e kopyala.
+  // Böylece panel içi etkileşimler arkadaki vitrini yeniden render etmez ve istek atmaz.
+  useEffect(() => {
+    if (open) {
+      setDraft(initialValues);
+    }
+  }, [open, initialValues]);
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -102,6 +96,25 @@ export function FilterDrawer({
 
   if (!open) return null;
 
+  const minVal = draft.minFiyat !== '' ? Number(draft.minFiyat) : undefined;
+  const maxVal = draft.maxFiyat !== '' ? Number(draft.maxFiyat) : undefined;
+  const priceRangeInvalid =
+    minVal !== undefined &&
+    maxVal !== undefined &&
+    Number.isFinite(minVal) &&
+    Number.isFinite(maxVal) &&
+    minVal > maxVal;
+
+  const draftFilterCount =
+    draft.selectedCategories.length +
+    (draft.tur ? 1 : 0) +
+    (draft.durum ? 1 : 0) +
+    (draft.minFiyat || draft.maxFiyat ? 1 : 0) +
+    (draft.universite ? 1 : 0) +
+    draft.selectedCities.length;
+
+  const onlyMyUniv = Boolean(myUniv && draft.universite === myUniv);
+
   const pillStyle = (active: boolean) =>
     active
       ? {
@@ -118,7 +131,7 @@ export function FilterDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -126,7 +139,7 @@ export function FilterDrawer({
       aria-modal="true"
       aria-label="Filtrele"
     >
-      <aside className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+      <aside className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-elevated)] shadow-2xl">
         {/* Sticky Header */}
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -134,9 +147,9 @@ export function FilterDrawer({
               <SlidersHorizontal className="h-4 w-4" />
             </div>
             <h2 className="text-base font-bold text-[var(--text)]">Filtrele</h2>
-            {activeFilterCount > 0 && (
+            {draftFilterCount > 0 && (
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[11px] font-bold text-white">
-                {activeFilterCount}
+                {draftFilterCount}
               </span>
             )}
           </div>
@@ -151,17 +164,18 @@ export function FilterDrawer({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 pb-52 divide-y divide-[var(--border)]">
+        <div className="flex-1 overflow-y-auto px-5 py-4 pb-56 divide-y divide-[var(--border)]">
           {/* 1. Kategoriler (Çoklu Seçim) */}
           <section className="pb-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-                Kategoriler{selectedCategories.length > 0 ? ` (${selectedCategories.length})` : ''}
+                Kategoriler
+                {draft.selectedCategories.length > 0 ? ` (${draft.selectedCategories.length})` : ''}
               </h3>
-              {selectedCategories.length > 0 && (
+              {draft.selectedCategories.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => onSelectedCategoriesChange([])}
+                  onClick={() => setDraft((prev) => ({ ...prev, selectedCategories: [] }))}
                   className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                 >
                   Temizle
@@ -171,27 +185,28 @@ export function FilterDrawer({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => onSelectedCategoriesChange([])}
-                style={pillStyle(selectedCategories.length === 0)}
-                className="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+                onClick={() => setDraft((prev) => ({ ...prev, selectedCategories: [] }))}
+                style={pillStyle(draft.selectedCategories.length === 0)}
+                className="rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:opacity-90"
               >
                 Tümü
               </button>
               {categories.map((kat) => {
-                const active = selectedCategories.includes(kat.kategoriId);
+                const active = draft.selectedCategories.includes(kat.kategoriId);
                 return (
                   <button
                     key={kat.kategoriId}
                     type="button"
-                    onClick={() => {
-                      onSelectedCategoriesChange(
-                        active
-                          ? selectedCategories.filter((id) => id !== kat.kategoriId)
-                          : [...selectedCategories, kat.kategoriId]
-                      );
-                    }}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        selectedCategories: active
+                          ? prev.selectedCategories.filter((id) => id !== kat.kategoriId)
+                          : [...prev.selectedCategories, kat.kategoriId],
+                      }))
+                    }
                     style={pillStyle(active)}
-                    className="inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer hover:opacity-95"
+                    className="inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer hover:opacity-90"
                   >
                     {active && <Check className="h-3 w-3 shrink-0" />}
                     {kat.kategoriAdi}
@@ -208,12 +223,12 @@ export function FilterDrawer({
             </h3>
             <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-alt)] p-1">
               {TUR_OPTIONS.map((opt) => {
-                const active = tur === opt.value;
+                const active = draft.tur === opt.value;
                 return (
                   <button
                     key={opt.value || 'all'}
                     type="button"
-                    onClick={() => onTurChange(opt.value)}
+                    onClick={() => setDraft((prev) => ({ ...prev, tur: opt.value }))}
                     style={
                       active
                         ? {
@@ -223,10 +238,10 @@ export function FilterDrawer({
                           }
                         : undefined
                     }
-                    className={`h-9 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    className={`h-9 rounded-xl text-xs font-semibold cursor-pointer ${
                       active
                         ? ''
-                        : 'text-[var(--muted)] hover:bg-[var(--surface)]/70 hover:text-[var(--text)]'
+                        : 'text-[var(--muted)] hover:bg-[var(--surface-elevated)]/70 hover:text-[var(--text)]'
                     }`}
                   >
                     {opt.label}
@@ -246,9 +261,9 @@ export function FilterDrawer({
                 <button
                   key={opt.value || 'all'}
                   type="button"
-                  onClick={() => onDurumChange(opt.value)}
-                  style={pillStyle(durum === opt.value)}
-                  className="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+                  onClick={() => setDraft((prev) => ({ ...prev, durum: opt.value }))}
+                  style={pillStyle(draft.durum === opt.value)}
+                  className="rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:opacity-90"
                 >
                   {opt.label}
                 </button>
@@ -262,13 +277,10 @@ export function FilterDrawer({
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
                 Fiyat Aralığı (₺)
               </h3>
-              {(minFiyat || maxFiyat) && (
+              {(draft.minFiyat || draft.maxFiyat) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    onMinFiyatChange('');
-                    onMaxFiyatChange('');
-                  }}
+                  onClick={() => setDraft((prev) => ({ ...prev, minFiyat: '', maxFiyat: '' }))}
                   className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                 >
                   Sıfırla
@@ -282,8 +294,8 @@ export function FilterDrawer({
                   type="number"
                   min={0}
                   placeholder="0"
-                  value={minFiyat}
-                  onChange={(e) => onMinFiyatChange(e.target.value)}
+                  value={draft.minFiyat}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, minFiyat: e.target.value }))}
                   className="rounded-xl bg-[var(--input)]"
                 />
               </div>
@@ -293,24 +305,27 @@ export function FilterDrawer({
                   type="number"
                   min={0}
                   placeholder="Sınırsız"
-                  value={maxFiyat}
-                  onChange={(e) => onMaxFiyatChange(e.target.value)}
+                  value={draft.maxFiyat}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, maxFiyat: e.target.value }))}
                   className="rounded-xl bg-[var(--input)]"
                 />
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_PRICES.map((qp) => {
-                const active = minFiyat === qp.min && maxFiyat === qp.max;
+                const active = draft.minFiyat === qp.min && draft.maxFiyat === qp.max;
                 return (
                   <button
                     key={qp.label}
                     type="button"
-                    onClick={() => {
-                      onMinFiyatChange(active ? '' : qp.min);
-                      onMaxFiyatChange(active ? '' : qp.max);
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        minFiyat: active ? '' : qp.min,
+                        maxFiyat: active ? '' : qp.max,
+                      }))
+                    }
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                       active
                         ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
                         : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--primary)]/50'
@@ -339,20 +354,23 @@ export function FilterDrawer({
                 <label className="text-[11px] font-medium text-[var(--muted)]">Şehirler</label>
                 <MultiSelectSearch
                   options={cityOptions}
-                  selected={selectedCities}
-                  onChange={onSelectedCitiesChange}
+                  selected={draft.selectedCities}
+                  onChange={(next) => setDraft((prev) => ({ ...prev, selectedCities: next }))}
                   placeholder="Şehirler (Tümü)"
                   searchPlaceholder="Şehir adı yaz..."
                   emptyText="Şehir bulunamadı."
                 />
-                {selectedCities.length > 0 && (
+                {draft.selectedCities.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {selectedCities.map((city) => (
+                    {draft.selectedCities.map((city) => (
                       <button
                         key={city}
                         type="button"
                         onClick={() =>
-                          onSelectedCitiesChange(selectedCities.filter((c) => c !== city))
+                          setDraft((prev) => ({
+                            ...prev,
+                            selectedCities: prev.selectedCities.filter((c) => c !== city),
+                          }))
                         }
                         className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--primary)] hover:opacity-85 cursor-pointer"
                       >
@@ -371,8 +389,8 @@ export function FilterDrawer({
                 <label className="text-[11px] font-medium text-[var(--muted)]">Üniversite</label>
                 <SearchableSelect
                   options={universityOptions}
-                  value={universite}
-                  onChange={onUniversiteChange}
+                  value={draft.universite}
+                  onChange={(next) => setDraft((prev) => ({ ...prev, universite: next }))}
                   placeholder="Tüm Üniversiteler"
                   searchPlaceholder="Üniversite veya şehir yaz..."
                   emptyText="Üniversite bulunamadı."
@@ -383,9 +401,14 @@ export function FilterDrawer({
             {myUniv && (
               <button
                 type="button"
-                onClick={() => onUniversiteChange(onlyMyUniv ? '' : myUniv)}
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    universite: onlyMyUniv ? '' : myUniv,
+                  }))
+                }
                 style={pillStyle(onlyMyUniv)}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer hover:opacity-95"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold cursor-pointer hover:opacity-90"
               >
                 <GraduationCap className="h-3.5 w-3.5" />
                 {onlyMyUniv ? 'Sadece Kendi Üniversitem (Aktif)' : 'Sadece Kendi Üniversitem'}
@@ -395,31 +418,32 @@ export function FilterDrawer({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex items-center gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+        <div className="flex items-center gap-3 border-t border-[var(--border)] bg-[var(--surface-elevated)] px-5 py-3.5">
           <Button
             type="button"
             variant="outline"
-            onClick={onReset}
-            disabled={activeFilterCount === 0}
+            onClick={() => setDraft(EMPTY_FILTERS)}
+            disabled={draftFilterCount === 0}
             className="h-10 rounded-full px-5 text-xs font-semibold"
           >
             Temizle
           </Button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              onApply(draft);
+              onClose();
+            }}
             style={{
               background: 'var(--primary-gradient)',
               boxShadow: 'var(--primary-shadow)',
             }}
-            className="inline-flex h-10 flex-1 items-center justify-center rounded-full px-5 text-xs font-bold text-white transition-all hover:opacity-95 cursor-pointer"
+            className="inline-flex h-10 flex-1 items-center justify-center rounded-full px-5 text-xs font-bold text-white cursor-pointer hover:opacity-95"
           >
-            {isLoading
-              ? 'Güncelleniyor...'
-              : `Sonuçları Göster${totalCount !== undefined ? ` (${totalCount} ilan)` : ''}`}
+            Filtreleri Uygula{draftFilterCount > 0 ? ` (${draftFilterCount})` : ''}
           </button>
         </div>
       </aside>
     </div>
   );
-}
+});
